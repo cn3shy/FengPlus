@@ -139,12 +139,20 @@ public class MealController {
                 completedTasks.add(String.valueOf(value));
             }
         }
+        List<String> revokedTasks = new ArrayList<>();
+        if (data.get("revokedTasks") instanceof List<?> list) {
+            for (Object value : list) {
+                revokedTasks.add(String.valueOf(value));
+            }
+        }
         return new MealSaveResponse(
                 longValue(data.get("id")),
                 intValue(data.get("totalCalorie")),
                 money(data.get("totalCost")),
                 intValue(data.get("pointsEarned")),
-                completedTasks
+                intValue(data.get("revokedPoints")),
+                completedTasks,
+                revokedTasks
         );
     }
 

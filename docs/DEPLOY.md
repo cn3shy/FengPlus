@@ -205,7 +205,7 @@ server {
 1. 新建应用「FengPlus」。
 2. 新建网页类型客户端。
 3. 回调地址填 `https://hot.3shy.cn/api/auth/callback`。
-4. 权限范围勾选 `openid`、`profile`、`email`。
+4. 权限范围勾选 `openid`（FengPlus 只请求 `openid`，用户资料通过 userinfo 获取）。
 5. 将客户端 ID 和密钥填入 `.env` 的 `SHYID_CLIENT_ID`、`SHYID_CLIENT_SECRET`。
 
 本地开发时，还需在 ShyID 回调地址列表中追加 `http://localhost:8092/api/auth/callback`。
@@ -218,7 +218,7 @@ server {
 2. 在线上 ShyID 管理后台（`https://id.3shy.cn`）创建应用和 WEB 客户端，回调地址填写：
    - `http://localhost:8092/api/auth/callback`
    - 如与生产共用同一个客户端，再追加 `https://hot.3shy.cn/api/auth/callback`
-   - Scopes 填 `openid profile email`
+   - Scopes 填 `openid`
 3. `.env` 或 IDEA 环境变量中设置：
    - `FP_BASE_URL=http://localhost:8092`
    - `FP_FRONTEND_URL=http://localhost:5173`

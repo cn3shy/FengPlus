@@ -16,6 +16,8 @@ public interface UserService {
 
     void updateAdmin(Long operatorId, Long userId, boolean admin);
 
+    void deleteUser(Long operatorId, Long userId);
+
     Map<String, Object> touchStreak(Long userId, LocalDate recordDate);
 
     Map<String, Object> getDashboard();

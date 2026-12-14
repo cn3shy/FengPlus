@@ -14,15 +14,14 @@
       </div>
       <div class="profile-info">
         <div class="name-row">
-          <h2>{{ user?.nickname || 'FengPlus 用户' }}</h2>
-          <span v-if="user?.isAdmin" class="admin-tag">管理员</span>
+          <h2>{{ user?.nickname || '养成日记用户' }}</h2>
         </div>
         <p class="username">@{{ user?.username || '-' }}</p>
         <p v-if="user?.email" class="email">{{ user.email }}</p>
       </div>
     </section>
 
-    <section class="points-card">
+    <router-link to="/points" class="points-card">
       <div class="points-top">
         <div>
           <p class="points-label">我的小蜜蜂</p>
@@ -32,47 +31,36 @@
       </div>
       <div class="points-foot">
         <span>连续记录 {{ user?.streakDays ?? 0 }} 天</span>
-        <router-link to="/points">查看收支明细 <van-icon name="arrow" /></router-link>
+        <span class="points-link">查看收支明细 <van-icon name="arrow" /></span>
       </div>
-    </section>
+    </router-link>
 
     <section class="card menu-card">
-      <router-link to="/points" class="menu-item">
-        <span class="menu-icon icon-honey">🐝</span>
-        <span class="menu-text">收支明细</span>
-        <van-icon name="arrow" class="menu-arrow" />
-      </router-link>
-      <router-link to="/tasks" class="menu-item">
-        <span class="menu-icon icon-task">🎯</span>
-        <span class="menu-text">任务中心</span>
-        <van-icon name="arrow" class="menu-arrow" />
-      </router-link>
-      <router-link to="/stats" class="menu-item">
-        <span class="menu-icon icon-stats">📊</span>
-        <span class="menu-text">数据统计</span>
-        <van-icon name="arrow" class="menu-arrow" />
-      </router-link>
-      <router-link to="/history" class="menu-item">
-        <span class="menu-icon icon-history">📅</span>
-        <span class="menu-text">记录历史</span>
-        <van-icon name="arrow" class="menu-arrow" />
-      </router-link>
       <router-link to="/shop/orders" class="menu-item">
         <span class="menu-icon icon-order">🧾</span>
         <span class="menu-text">兑换记录</span>
         <van-icon name="arrow" class="menu-arrow" />
       </router-link>
-      <a v-if="user?.isAdmin" href="/admin/" class="menu-item">
-        <span class="menu-icon icon-admin">🛠️</span>
-        <span class="menu-text">进入管理端</span>
-        <van-icon name="arrow" class="menu-arrow" />
-      </a>
+    </section>
+
+    <section class="profile-section">
+      <div class="section-title-row">
+        <h2 class="section-title">数据统计</h2>
+      </div>
+      <StatsPanel />
+    </section>
+
+    <section class="profile-section">
+      <div class="section-title-row">
+        <h2 class="section-title">记录历史</h2>
+      </div>
+      <HistoryPanel />
     </section>
 
     <button type="button" class="logout-btn" @click="confirmLogout">
       退出登录
     </button>
-    <p class="version-text">FengPlus · 好好吃饭</p>
+    <p class="version-text">养成日记 · 好好吃饭</p>
   </div>
 </template>
 
@@ -80,6 +68,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { showConfirmDialog, showToast } from 'vant'
+import HistoryPanel from '@/components/HistoryPanel.vue'
+import StatsPanel from '@/components/StatsPanel.vue'
 import { fetchBalance } from '@/api'
 import { authState, loadAuth, logout } from '@/auth'
 
@@ -168,16 +158,6 @@ onMounted(async () => {
   white-space: nowrap;
 }
 
-.admin-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--surface-warm);
-  color: var(--amber-dark);
-  font-size: 10.5px;
-  font-weight: 750;
-  flex-shrink: 0;
-}
-
 .username {
   margin: 2px 0 0;
   font-size: 12.5px;
@@ -194,12 +174,17 @@ onMounted(async () => {
 }
 
 .points-card {
+  display: block;
   margin-top: 12px;
   padding: 18px;
   border-radius: 22px;
   color: #fffaf0;
   background: linear-gradient(135deg, #3f2d18 0%, #6d4a22 60%, #9a6a2f 100%);
   box-shadow: 0 16px 34px rgba(63, 45, 24, 0.24);
+}
+
+.points-card:active {
+  transform: scale(0.995);
 }
 
 .points-top {
@@ -251,7 +236,7 @@ onMounted(async () => {
   color: rgba(255, 250, 240, 0.82);
 }
 
-.points-foot a {
+.points-link {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -287,12 +272,7 @@ onMounted(async () => {
   flex-shrink: 0;
 }
 
-.icon-honey { background: #fff3cc; }
-.icon-task { background: #ffe9d2; }
-.icon-stats { background: #e9f2e9; }
-.icon-history { background: #eaf1f8; }
 .icon-order { background: #f4ebf5; }
-.icon-admin { background: #f0ece7; }
 
 .menu-text {
   flex: 1;
@@ -305,9 +285,13 @@ onMounted(async () => {
   font-size: 14px;
 }
 
+.profile-section {
+  margin-top: 20px;
+}
+
 .logout-btn {
   width: 100%;
-  margin-top: 16px;
+  margin-top: 22px;
   padding: 13px;
   border-radius: 16px;
   border: 1px solid #f0cfc9;

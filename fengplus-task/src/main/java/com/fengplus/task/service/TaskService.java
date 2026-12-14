@@ -6,7 +6,8 @@ import java.util.Map;
 
 public interface TaskService {
 
-    Map<String, Object> handleMealSaved(Long userId, String mealType, LocalDate mealDate, int streakDays);
+    Map<String, Object> handleMealChange(Long userId, List<LocalDate> affectedDates,
+                                         LocalDate mealDate, int streakDays);
 
     List<Map<String, Object>> listUserTasks(Long userId, int streakDays);
 

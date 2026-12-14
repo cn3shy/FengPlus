@@ -24,17 +24,8 @@ const routes = [
     name: 'meal-edit',
     component: () => import('@/views/MealEditView.vue'),
   },
-  {
-    path: '/history',
-    name: 'history',
-    component: () => import('@/views/HistoryView.vue'),
-    meta: { showTab: true },
-  },
-  {
-    path: '/stats',
-    name: 'stats',
-    component: () => import('@/views/StatsView.vue'),
-  },
+  { path: '/history', redirect: '/profile' },
+  { path: '/stats', redirect: '/profile' },
   {
     path: '/tasks',
     name: 'tasks',
@@ -75,14 +66,17 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
+  await loadAuth()
+  if (authState.user?.isAdmin) {
+    window.location.replace('/admin/')
+    return false
+  }
   if (to.meta.public) {
-    await loadAuth()
     if (authState.user) {
       return { name: 'home' }
     }
     return true
   }
-  await loadAuth()
   if (!authState.user) {
     const query = {}
     if (to.query.authError) {

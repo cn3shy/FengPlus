@@ -42,6 +42,7 @@ router.beforeEach(async (to) => {
   const user = authState.user
   if (to.meta.public) {
     if (user?.isAdmin) return { name: 'dashboard' }
+    if (user) return { name: 'forbidden' }
     return true
   }
   if (!user) {

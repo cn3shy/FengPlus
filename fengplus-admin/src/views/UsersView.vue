@@ -65,7 +65,7 @@
             </template>
           </el-table-column>
           <el-table-column prop="createdAt" label="注册时间" width="168" />
-          <el-table-column label="操作" width="280" fixed="right">
+          <el-table-column label="操作" width="340" fixed="right">
             <template #default="{ row }">
               <el-button link type="primary" size="small" @click="openAdjust(row)">调整小蜜蜂</el-button>
               <el-button link type="warning" size="small" @click="toggleAdmin(row)">
@@ -78,6 +78,15 @@
                 @click="toggleStatus(row)"
               >
                 {{ row.status === 'ACTIVE' ? '禁用' : '启用' }}
+              </el-button>
+              <el-button
+                link
+                type="danger"
+                size="small"
+                :disabled="row.id === authState.user?.id"
+                @click="removeUser(row)"
+              >
+                删除
               </el-button>
             </template>
           </el-table-column>
@@ -125,7 +134,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { adjustPoints, fetchUsers, updateUserAdmin, updateUserStatus } from '@/api'
+import { adjustPoints, deleteUser, fetchUsers, updateUserAdmin, updateUserStatus } from '@/api'
 import { authState, loadAuth } from '@/auth'
 
 const loading = ref(false)
@@ -229,7 +238,7 @@ async function toggleStatus(row) {
   try {
     await ElMessageBox.confirm(
       disabling
-        ? `禁用后「${row.nickname}」将无法继续使用 FengPlus，确定禁用吗？`
+        ? `禁用后「${row.nickname}」将无法继续使用养成日记，确定禁用吗？`
         : `确定重新启用「${row.nickname}」的账号吗？`,
       disabling ? '禁用账号' : '启用账号',
       { confirmButtonText: disabling ? '禁用' : '启用', cancelButtonText: '取消', type: 'warning' },
@@ -243,6 +252,25 @@ async function toggleStatus(row) {
     await load()
   } catch (error) {
     ElMessage.error(error.message || '操作失败')
+  }
+}
+
+async function removeUser(row) {
+  try {
+    await ElMessageBox.confirm(
+      `删除后「${row.nickname || row.username}」的所有三餐记录、小蜜蜂、兑换订单等数据都会被清除且无法恢复，确定删除吗？`,
+      '删除用户',
+      { confirmButtonText: '确认删除', cancelButtonText: '取消', type: 'warning' },
+    )
+  } catch {
+    return
+  }
+  try {
+    await deleteUser(row.id)
+    ElMessage.success('用户已删除')
+    await load()
+  } catch (error) {
+    ElMessage.error(error.message || '删除失败')
   }
 }
 

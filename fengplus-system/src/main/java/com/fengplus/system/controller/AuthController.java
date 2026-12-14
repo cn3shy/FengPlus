@@ -61,6 +61,12 @@ public class AuthController {
         }
         try {
             Map<String, Object> user = authService.completeLogin(code, state);
+            String redirectPath = user.get("redirect") == null ? "" : String.valueOf(user.get("redirect"));
+            boolean adminTarget = redirectPath.equals("/admin") || redirectPath.startsWith("/admin/");
+            boolean isAdmin = Boolean.TRUE.equals(user.get("isAdmin"));
+            if (adminTarget && !isAdmin) {
+                return redirectAdminWithError("仅管理员可以登录管理端");
+            }
             Long userId = ((Number) user.get("id")).longValue();
             String cookieValue = authService.createSession(userId);
             ResponseCookie cookie = ResponseCookie.from(properties.cookieNameOrDefault(), cookieValue)
@@ -70,14 +76,16 @@ public class AuthController {
                     .path("/")
                     .maxAge(Duration.ofDays(7))
                     .build();
-            String redirectPath = user.get("redirect") == null ? "" : String.valueOf(user.get("redirect"));
             String target;
-            if (redirectPath.equals("/admin") || redirectPath.startsWith("/admin/")) {
+            if (adminTarget) {
                 String suffix = redirectPath.substring("/admin".length());
                 if (suffix.isEmpty()) {
                     suffix = "/";
                 }
                 target = properties.adminBaseUrl() + suffix;
+            } else if (isAdmin) {
+                // 管理员不允许进入移动端，统一跳转到管理端
+                target = properties.adminBaseUrl() + "/";
             } else if (redirectPath.startsWith("/")) {
                 target = frontend + redirectPath;
             } else {
@@ -136,6 +144,14 @@ public class AuthController {
                 StandardCharsets.UTF_8);
         return ResponseEntity.status(HttpStatus.FOUND)
                 .location(URI.create(frontend + "/?authError=" + encoded))
+                .build();
+    }
+
+    private ResponseEntity<Void> redirectAdminWithError(String message) {
+        String encoded = URLEncoder.encode(message == null ? "登录失败，请重试" : message,
+                StandardCharsets.UTF_8);
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .location(URI.create(properties.adminBaseUrl() + "/login?authError=" + encoded))
                 .build();
     }
 

@@ -36,14 +36,8 @@
           </div>
         </div>
         <div class="summary-actions">
-          <button type="button" @click="router.push('/stats')">
-            <van-icon name="bar-chart-o" /> 数据统计
-          </button>
           <button type="button" @click="router.push('/tasks')">
             <van-icon name="medal-o" /> 任务中心
-          </button>
-          <button type="button" @click="router.push('/history')">
-            <van-icon name="calendar-o" /> 记录历史
           </button>
         </div>
       </section>
@@ -55,7 +49,12 @@
       </div>
 
       <template v-else>
-        <section v-for="type in MEAL_TYPES" :key="type.value" class="meal-section">
+        <div v-if="!day.meals.length" class="card empty-day-card">
+          <span class="empty-day-icon">🍽️</span>
+          <strong>今天还没有用餐记录</strong>
+          <span>点击右下角 + 选择餐食开始记录吧</span>
+        </div>
+        <section v-for="type in visibleMealTypes" :key="type.value" class="meal-section">
           <div class="section-title-row">
             <div class="meal-section-title">
               <span class="meal-emoji">{{ type.icon }}</span>
@@ -64,33 +63,31 @@
                 <p class="meal-hint">{{ type.hint }}</p>
               </div>
             </div>
-            <span v-if="typeTotals(type.value).count" class="meal-section-total">
+            <span class="meal-section-total">
               {{ typeTotals(type.value).calorie }} 千卡 · {{ yuan(typeTotals(type.value).cost) }}
             </span>
           </div>
 
-          <div v-if="mealsOf(type.value).length">
-            <MealCard
-              v-for="meal in mealsOf(type.value)"
-              :key="meal.id"
-              :meal="meal"
-              @click="editMeal(meal, type.value)"
-            />
-            <button class="add-more-btn" type="button" @click="addMeal(type.value)">
-              <van-icon name="plus" /> 再记一份{{ type.label }}
-            </button>
-          </div>
-          <button v-else class="empty-meal-btn" type="button" @click="addMeal(type.value)">
-            <span class="empty-plus"><van-icon name="plus" /></span>
-            <span>
-              <strong>记录{{ type.label }}</strong>
-              <small>{{ type.hint }}</small>
-            </span>
-            <van-icon name="arrow" class="empty-arrow" />
-          </button>
+          <MealCard
+            v-for="meal in mealsOf(type.value)"
+            :key="meal.id"
+            :meal="meal"
+            @click="editMeal(meal, type.value)"
+          />
         </section>
       </template>
     </van-pull-refresh>
+
+    <button class="meal-fab" type="button" aria-label="记录餐食" @click="showTypeSheet = true">
+      <van-icon name="plus" />
+    </button>
+    <van-action-sheet
+      v-model:show="showTypeSheet"
+      :actions="mealActions"
+      cancel-text="取消"
+      description="选择要记录的餐食"
+      @select="onSelectMealType"
+    />
   </div>
 </template>
 
@@ -107,6 +104,12 @@ const router = useRouter()
 const date = todayString()
 const loading = ref(true)
 const refreshing = ref(false)
+const showTypeSheet = ref(false)
+const mealActions = MEAL_TYPES.map((type) => ({
+  name: `${type.icon} ${type.label}`,
+  subname: type.hint,
+  value: type.value,
+}))
 const day = reactive({
   date,
   totalCalorie: 0,
@@ -130,6 +133,13 @@ const greeting = computed(() => {
 
 function mealsOf(type) {
   return (day.meals || []).filter((meal) => meal.mealType === type)
+}
+
+const visibleMealTypes = computed(() => MEAL_TYPES.filter((type) => mealsOf(type.value).length > 0))
+
+function onSelectMealType(action) {
+  showTypeSheet.value = false
+  addMeal(action.value)
 }
 
 function typeTotals(type) {
@@ -318,6 +328,51 @@ onMounted(load)
 
 .summary-actions button:active {
   background: rgba(255, 255, 255, 0.3);
+}
+
+.empty-day-card {
+  margin-top: 16px;
+  padding: 36px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.empty-day-icon {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.empty-day-card strong {
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.meal-fab {
+  position: fixed;
+  right: max(18px, calc((100vw - 480px) / 2 + 18px));
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  z-index: 45;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #f6b54c, #d9822b);
+  color: #fffdf8;
+  font-size: 26px;
+  box-shadow: 0 14px 28px rgba(217, 130, 43, 0.38);
+  transition: transform 0.15s ease;
+}
+
+.meal-fab:active {
+  transform: scale(0.94);
 }
 
 .meal-section {

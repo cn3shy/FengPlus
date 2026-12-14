@@ -243,7 +243,7 @@ async function loadExisting() {
   let date = typeof route.query.date === 'string' ? route.query.date : ''
   if (!date) {
     showToast('缺少用餐日期参数')
-    router.replace('/history')
+    router.replace('/profile')
     return
   }
   try {
@@ -410,6 +410,11 @@ async function save() {
       if (result.completedTasks && result.completedTasks.length) {
         message += ` · ${result.completedTasks.join('、')}`
       }
+    } else if (result.revokedPoints > 0) {
+      message = `保存成功，收回 ${result.revokedPoints} 小蜜蜂`
+      if (result.revokedTasks && result.revokedTasks.length) {
+        message += ` · ${result.revokedTasks.join('、')}`
+      }
     }
     showToast({ message, duration: 2200 })
     navigateBack()
@@ -423,7 +428,7 @@ async function save() {
 function confirmDelete() {
   showConfirmDialog({
     title: '删除这条记录',
-    message: '删除后不会收回已经获得的小蜜蜂，确定删除吗？',
+    message: '删除后会重新计算任务，不满足条件的任务奖励将被收回，确定删除吗？',
     confirmButtonText: '删除',
     confirmButtonColor: '#d36a5a',
   })
