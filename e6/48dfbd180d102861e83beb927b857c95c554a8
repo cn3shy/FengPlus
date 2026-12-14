@@ -1,0 +1,32 @@
+.gitignore
+  s_8c8ba222bad9fc::t_6df066e826b626 1-34
+docs/PLAN.md
+  s_8c8ba222bad9fc::t_0cebbfbbf2dc5b 396-436
+  s_8c8ba222bad9fc::t_b8fc3ba9681290 1-90
+  s_8c8ba222bad9fc::t_edafdf09f55c1d 91-198
+  s_8c8ba222bad9fc::t_2d227a3e11fd5a 199-395
+pom.xml
+  s_8c8ba222bad9fc::t_74776330bb6728 36,40-42,44-47,49-52,54-65
+  s_8c8ba222bad9fc::t_996f7838c42dcb 33-35
+  s_8c8ba222bad9fc::t_bb887c7bc08411 37-39
+  s_8c8ba222bad9fc::t_51d77b77fc0ef0 43
+  s_8c8ba222bad9fc::t_6837e39ee361a9 48
+  s_8c8ba222bad9fc::t_96bb4b8b30ffda 53
+  s_8c8ba222bad9fc::t_302b07ccaeab71 66-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e648dfbd180d102861e83beb927b857c95c554a8",
+  "prompts": {},
+  "sessions": {
+    "s_8c8ba222bad9fc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27405-1cd8-7f40-8433-3997b8c9d589",
+        "model": "group/workbuddy-glm"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
