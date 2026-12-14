@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fengplus.task.mapper.PointsLogMapper">
+
+    <select id="selectLogsPage" resultType="java.util.LinkedHashMap">
+        SELECT
+            id AS id,
+            change_value AS changeValue,
+            balance_after AS balanceAfter,
+            biz_type AS bizType,
+            biz_id AS bizId,
+            remark AS remark,
+            DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s') AS createdAt
+        FROM fp_points_log
+        WHERE user_id = #{userId}
+        ORDER BY id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+</mapper>

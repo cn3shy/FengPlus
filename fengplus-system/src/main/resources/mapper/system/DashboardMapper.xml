@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fengplus.system.mapper.DashboardMapper">
+
+    <select id="selectDashboard" resultType="java.util.LinkedHashMap">
+        SELECT
+            (SELECT COUNT(*) FROM fp_user) AS userCount,
+            (SELECT COUNT(*) FROM fp_meal) AS mealCount,
+            (SELECT COUNT(*) FROM fp_meal WHERE meal_date = CURDATE()) AS todayMealCount,
+            (SELECT COALESCE(SUM(total_calorie), 0) FROM fp_meal WHERE meal_date = CURDATE()) AS todayCalorie,
+            (SELECT COALESCE(SUM(total_cost), 0) FROM fp_meal WHERE meal_date = CURDATE()) AS todayCost
+    </select>
+</mapper>

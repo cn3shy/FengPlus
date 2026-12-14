@@ -1,0 +1,20 @@
+package com.fengplus.task.service;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+public interface TaskService {
+
+    Map<String, Object> handleMealSaved(Long userId, String mealType, LocalDate mealDate, int streakDays);
+
+    List<Map<String, Object>> listUserTasks(Long userId, int streakDays);
+
+    List<Map<String, Object>> listAllTasks();
+
+    Map<String, Object> createTask(Map<String, Object> data);
+
+    Map<String, Object> updateTask(Long id, Map<String, Object> data);
+
+    void deleteTask(Long id);
+}

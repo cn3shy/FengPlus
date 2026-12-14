@@ -118,8 +118,9 @@
 | 设置项 | 说明 |
 | --- | --- |
 | 任务名称 | 任务在用户端显示的名称 |
-| 触发类型 | 记录一餐、三餐齐全、连续记录若干天 |
+| 触发类型 | 记录一餐、三餐齐全、连续记录若干天、餐次组合 |
 | 用餐类型 | 仅「记录一餐」类型可选，例如只对早餐生效 |
+| 餐次规则 | 仅「餐次组合」类型可用，每个餐次可设为必选、可选或不可选 |
 | 目标数值 | 仅「连续记录」类型需要填写，例如 7 天 |
 | 奖励数量 | 完成后发放的小蜜蜂数量 |
 | 重复方式 | 每天可重复、每天一次、只可完成一次、达到条件后可重复 |
@@ -224,6 +225,7 @@ FengPlus/
 | --- | --- | --- |
 | `id` | BIGINT | 主键，自增 |
 | `shyid_sub` | VARCHAR(64) | ShyID 用户标识，唯一 |
+| `username` | VARCHAR(64) | ShyID 用户名，用于首个管理员匹配 |
 | `nickname` | VARCHAR(64) | 昵称 |
 | `avatar_url` | VARCHAR(512) | 头像地址 |
 | `email` | VARCHAR(128) | 邮箱 |
@@ -266,8 +268,9 @@ FengPlus/
 | --- | --- | --- |
 | `id` | BIGINT | 主键 |
 | `name` | VARCHAR(64) | 任务名称 |
-| `trigger_type` | VARCHAR(24) | `RECORD_MEAL`、`THREE_MEALS`、`STREAK_DAYS` |
+| `trigger_type` | VARCHAR(24) | `RECORD_MEAL`、`THREE_MEALS`、`STREAK_DAYS`、`MEAL_COMBO` |
 | `meal_type` | VARCHAR(16) | 限定用餐类型，空表示不限 |
+| `meal_rule` | VARCHAR(255) | 餐次组合规则，如 `BREAKFAST=FORBIDDEN,LUNCH=REQUIRED,DINNER=FORBIDDEN,SNACK=OPTIONAL` |
 | `target_value` | INT | 目标数值，例如 7 天 |
 | `reward` | INT | 奖励小蜜蜂数量 |
 | `repeat_type` | VARCHAR(24) | `DAILY_REPEAT`、`DAILY_ONCE`、`ONCE`、`REPEATABLE` |
@@ -345,6 +348,7 @@ FengPlus/
 | 登录 | POST | `/api/auth/logout` | 退出登录 |
 | 登录 | GET | `/api/auth/me` | 当前用户信息 |
 | 文件 | POST | `/api/files/upload` | 上传图片 |
+| 文件 | GET | `/api/files/{id}` | 读取图片（校验登录用户与图片归属） |
 | 三餐 | GET | `/api/meals` | 按日期查询当日记录 |
 | 三餐 | POST | `/api/meals` | 保存一餐 |
 | 三餐 | PUT | `/api/meals/{id}` | 修改一餐 |
@@ -389,6 +393,9 @@ FengPlus/
 | `SHYID_ISSUER` | ShyID 地址，`https://id.3shy.cn` |
 | `SHYID_CLIENT_ID`、`SHYID_CLIENT_SECRET` | ShyID 客户端 ID 和密钥 |
 | `FP_BASE_URL` | FengPlus 地址，`https://hot.3shy.cn` |
+| `FP_FRONTEND_URL` | 可选，登录成功后跳回的用户端地址，默认与 `FP_BASE_URL` 相同 |
+| `FP_ADMIN_URL` | 可选，管理端地址（含 `/admin`），默认 `FP_FRONTEND_URL + /admin` |
+| `FP_COOKIE_NAME` | 可选，会话 Cookie 名称，默认 `FP_SESSION` |
 | `FP_INIT_ADMIN_USERNAME` | 第一个管理员的 ShyID 用户名 |
 | `DEEPSEEK_BASE_URL`、`DEEPSEEK_API_KEY`、`DEEPSEEK_MODEL` | DeepSeek 接口地址、密钥和模型名 |
 | `FP_UPLOAD_DIR` | 图片保存目录 |
@@ -410,15 +417,15 @@ FengPlus/
 
 | 步骤 | 内容 | 状态 |
 | --- | --- | --- |
-| 1 | 搭建后端工程骨架：总配置、各模块、数据库连接、Redis、统一返回格式 | 进行中 |
-| 2 | 实现登录对接 ShyID，以及用户自动创建和管理员判断 | 未开始 |
-| 3 | 实现图片上传和三餐记录 | 未开始 |
-| 4 | 接入 DeepSeek，实现热量和金额估算 | 未开始 |
-| 5 | 实现任务系统和小蜜蜂流水 | 未开始 |
-| 6 | 实现商品和兑换订单 | 未开始 |
-| 7 | 实现用户端页面 | 未开始 |
-| 8 | 实现管理端页面 | 未开始 |
-| 9 | 编写初始化脚本、部署文档和 ShyID 后台配置步骤 | 未开始 |
+| 1 | 搭建后端工程骨架：总配置、各模块、数据库连接、Redis、统一返回格式 | 已完成 |
+| 2 | 实现登录对接 ShyID，以及用户自动创建和管理员判断 | 已完成 |
+| 3 | 实现图片上传和三餐记录 | 已完成 |
+| 4 | 接入 DeepSeek，实现热量和金额估算 | 已完成 |
+| 5 | 实现任务系统和小蜜蜂流水 | 已完成 |
+| 6 | 实现商品和兑换订单 | 已完成 |
+| 7 | 实现用户端页面 | 已完成 |
+| 8 | 实现管理端页面 | 已完成 |
+| 9 | 编写初始化脚本、部署文档和 ShyID 后台配置步骤 | 已完成 |
 
 每一步完成后更新本表的状态。
 
@@ -433,4 +440,6 @@ FengPlus/
 5. 权限范围勾选 `openid`、`profile`、`email`。
 6. 保存后得到客户端 ID 和密钥，填入本地 `.env` 文件的 `SHYID_CLIENT_ID` 和 `SHYID_CLIENT_SECRET`。
 
-本地开发时，回调地址使用 `http://localhost:8080/api/auth/callback`，需要同时添加到回调地址列表里。
+本地开发时，回调地址使用 `http://localhost:8092/api/auth/callback`，需要同时添加到回调地址列表里。
+
+部署和本地开发步骤见 [DEPLOY.md](./DEPLOY.md)。

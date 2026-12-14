@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fengplus.task.mapper.UserTaskMapper">
+
+    <select id="countByTaskForUser" resultType="java.util.LinkedHashMap">
+        SELECT task_id AS taskId, COUNT(*) AS totalCount
+        FROM fp_user_task
+        WHERE user_id = #{userId}
+        GROUP BY task_id
+    </select>
+
+    <select id="countTodayByTaskForUser" resultType="java.util.LinkedHashMap">
+        SELECT task_id AS taskId, COUNT(*) AS todayCount
+        FROM fp_user_task
+        WHERE user_id = #{userId}
+          AND period_key LIKE CONCAT(#{date}, '%')
+        GROUP BY task_id
+    </select>
+</mapper>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fengplus.meal.mapper.AiUsageMapper">
+
+    <select id="selectSummary" resultType="java.util.LinkedHashMap">
+        SELECT
+            COUNT(*) AS totalCalls,
+            COALESCE(SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END), 0) AS successCount,
+            COALESCE(SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END), 0) AS failCount,
+            COALESCE(SUM(prompt_tokens), 0) AS totalPromptTokens,
+            COALESCE(SUM(completion_tokens), 0) AS totalCompletionTokens,
+            COALESCE(SUM(total_tokens), 0) AS totalTokens,
+            COALESCE(SUM(CASE WHEN DATE(created_at) = CURDATE() THEN 1 ELSE 0 END), 0) AS todayCalls
+        FROM fp_ai_usage
+    </select>
+
+    <select id="selectRecent" resultType="java.util.LinkedHashMap">
+        SELECT
+            a.id AS id,
+            a.user_id AS userId,
+            u.username AS username,
+            u.nickname AS nickname,
+            a.model AS model,
+            a.prompt_tokens AS promptTokens,
+            a.completion_tokens AS completionTokens,
+            a.total_tokens AS totalTokens,
+            a.success AS success,
+            a.error_message AS errorMessage,
+            DATE_FORMAT(a.created_at, '%Y-%m-%d %H:%i:%s') AS createdAt
+        FROM fp_ai_usage a
+        LEFT JOIN fp_user u ON u.id = a.user_id
+        ORDER BY a.id DESC
+        LIMIT #{limit}
+    </select>
+</mapper>

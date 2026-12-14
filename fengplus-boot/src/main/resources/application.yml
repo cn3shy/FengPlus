@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: fengplus
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:fengplus}?connectionTimeZone=Asia/Shanghai&useUnicode=true&characterEncoding=utf8&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${DB_USER:fengplus}
+    password: ${DB_PASSWORD:change-me}
+    hikari:
+      initialization-fail-timeout: -1
+      connection-timeout: 5000
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+  profiles:
+    active:
+      - dev
+
+server:
+  port: ${SERVER_PORT:8092}
+  forward-headers-strategy: framework
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+
+fp:
+  base-url: ${FP_BASE_URL:http://localhost:8092}
+  frontend-url: ${FP_FRONTEND_URL:${FP_BASE_URL:http://localhost:8092}}
+  admin-url: ${FP_ADMIN_URL:}
+  init-admin-username: ${FP_INIT_ADMIN_USERNAME:}
+  upload-dir: ${FP_UPLOAD_DIR:./uploads}
+  session-secret: ${FP_SESSION_SECRET:change-me-session-secret}
+  cookie-name: ${FP_COOKIE_NAME:FP_SESSION}
+
+shyid:
+  issuer: ${SHYID_ISSUER:https://id.3shy.cn}
+  client-id: ${SHYID_CLIENT_ID:}
+  client-secret: ${SHYID_CLIENT_SECRET:}
+
+deepseek:
+  base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+  api-key: ${DEEPSEEK_API_KEY:}
+  model: ${DEEPSEEK_MODEL:deepseek-chat}
+
+
+

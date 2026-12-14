@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fengplus.system.mapper.UserMapper">
+
+    <sql id="keywordWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    u.username LIKE CONCAT('%', #{keyword}, '%')
+                    OR u.nickname LIKE CONCAT('%', #{keyword}, '%')
+                    OR u.email LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectAdminUsers" resultType="java.util.LinkedHashMap">
+        SELECT
+            u.id AS id,
+            u.username AS username,
+            u.nickname AS nickname,
+            u.avatar_url AS avatarUrl,
+            u.email AS email,
+            u.is_admin AS isAdmin,
+            u.status AS status,
+            u.streak_days AS streakDays,
+            COALESCE(p.balance, 0) AS balance,
+            DATE_FORMAT(u.created_at, '%Y-%m-%d %H:%i:%s') AS createdAt
+        FROM fp_user u
+        LEFT JOIN fp_points_account p ON p.user_id = u.id
+        <include refid="keywordWhere"/>
+        ORDER BY u.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countAdminUsers" resultType="long">
+        SELECT COUNT(*)
+        FROM fp_user u
+        <include refid="keywordWhere"/>
+    </select>
+</mapper>

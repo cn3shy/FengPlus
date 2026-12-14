@@ -1,0 +1,99 @@
+name: Build and Package
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build backend
+        run: mvn -B -ntp -DskipTests clean package
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+          run_install: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: |
+            fengplus-h5/pnpm-lock.yaml
+            fengplus-admin/pnpm-lock.yaml
+
+      - name: Build H5
+        run: |
+          pnpm --dir fengplus-h5 install --frozen-lockfile
+          pnpm --dir fengplus-h5 build
+
+      - name: Build admin
+        run: |
+          pnpm --dir fengplus-admin install --frozen-lockfile
+          pnpm --dir fengplus-admin build
+
+      - name: Package artifacts
+        run: |
+          set -euo pipefail
+          rm -rf build-output
+          mkdir -p build-output/frontend/h5 build-output/frontend/admin build-output/frontend/nginx
+          cp fengplus-boot/target/fengplus-boot-*.jar build-output/fengplus-boot.jar
+          cp -R fengplus-h5/dist/. build-output/frontend/h5/
+          cp -R fengplus-admin/dist/. build-output/frontend/admin/
+          cp deploy/nginx/hot.3shy.cn.conf build-output/frontend/nginx/
+          cp deploy/nginx/hot.3shy.cn.conf build-output/hot.3shy.cn.conf
+          (cd build-output/frontend && zip -qr ../fengplus-frontend.zip .)
+          ls -lh build-output
+
+      - name: Upload backend jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: fengplus-boot-jar
+          path: build-output/fengplus-boot.jar
+          if-no-files-found: error
+
+      - name: Upload frontend zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: fengplus-frontend-zip
+          path: build-output/fengplus-frontend.zip
+          if-no-files-found: error
+
+      - name: Upload nginx config
+        uses: actions/upload-artifact@v4
+        with:
+          name: nginx-config
+          path: build-output/hot.3shy.cn.conf
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            build-output/fengplus-boot.jar
+            build-output/fengplus-frontend.zip
+            build-output/hot.3shy.cn.conf
+          generate_release_notes: true

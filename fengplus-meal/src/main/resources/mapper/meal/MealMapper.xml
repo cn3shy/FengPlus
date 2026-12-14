@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fengplus.meal.mapper.MealMapper">
+
+    <select id="sumRange" resultType="java.util.LinkedHashMap">
+        SELECT
+            COALESCE(SUM(total_calorie), 0) AS totalCalorie,
+            COALESCE(SUM(total_cost), 0) AS totalCost,
+            COUNT(*) AS mealCount
+        FROM fp_meal
+        WHERE user_id = #{userId}
+          AND meal_date BETWEEN #{start} AND #{end}
+    </select>
+
+    <select id="sumByDay" resultType="java.util.LinkedHashMap">
+        SELECT
+            DATE_FORMAT(meal_date, '%Y-%m-%d') AS date,
+            COALESCE(SUM(total_calorie), 0) AS calorie,
+            COALESCE(SUM(total_cost), 0) AS cost,
+            COUNT(*) AS mealCount
+        FROM fp_meal
+        WHERE user_id = #{userId}
+          AND meal_date BETWEEN #{start} AND #{end}
+        GROUP BY meal_date
+        ORDER BY meal_date
+    </select>
+
+    <select id="sumByMealType" resultType="java.util.LinkedHashMap">
+        SELECT
+            meal_type AS mealType,
+            COALESCE(SUM(total_calorie), 0) AS calorie,
+            COALESCE(SUM(total_cost), 0) AS cost,
+            COUNT(*) AS mealCount
+        FROM fp_meal
+        WHERE user_id = #{userId}
+          AND meal_date = #{date}
+        GROUP BY meal_type
+    </select>
+</mapper>

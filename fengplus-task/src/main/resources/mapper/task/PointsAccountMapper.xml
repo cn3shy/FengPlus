@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fengplus.task.mapper.PointsAccountMapper">
+
+    <insert id="insertIgnore">
+        INSERT IGNORE INTO fp_points_account (user_id, balance, updated_at)
+        VALUES (#{userId}, 0, NOW())
+    </insert>
+
+    <select id="selectForUpdate" resultType="com.fengplus.task.entity.PointsAccount">
+        SELECT user_id, balance, updated_at
+        FROM fp_points_account
+        WHERE user_id = #{userId}
+        FOR UPDATE
+    </select>
+</mapper>

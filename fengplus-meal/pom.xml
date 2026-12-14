@@ -23,8 +23,17 @@
             <artifactId>fengplus-system</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.fengplus</groupId>
+            <artifactId>fengplus-task</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-spring-boot4-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
         </dependency>
     </dependencies>
 </project>

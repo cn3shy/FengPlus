@@ -1,0 +1,226 @@
+package com.fengplus.shop.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.fengplus.common.exception.BusinessException;
+import com.fengplus.shop.entity.ExchangeOrder;
+import com.fengplus.shop.entity.Goods;
+import com.fengplus.shop.mapper.ExchangeOrderMapper;
+import com.fengplus.shop.mapper.GoodsMapper;
+import com.fengplus.shop.service.ExchangeService;
+import com.fengplus.task.service.PointsService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
+
+@Service
+public class ExchangeServiceImpl implements ExchangeService {
+
+    private static final Set<String> ORDER_STATUSES = Set.of("PENDING", "DELIVERED", "CANCELLED");
+    private static final DateTimeFormatter ORDER_NO_TIME = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+
+    private final GoodsMapper goodsMapper;
+    private final ExchangeOrderMapper orderMapper;
+    private final PointsService pointsService;
+
+    public ExchangeServiceImpl(GoodsMapper goodsMapper, ExchangeOrderMapper orderMapper,
+                               PointsService pointsService) {
+        this.goodsMapper = goodsMapper;
+        this.orderMapper = orderMapper;
+        this.pointsService = pointsService;
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> createOrder(Long userId, Long goodsId, String remark) {
+        Goods goods = goodsMapper.selectByIdForUpdate(goodsId);
+        if (goods == null) {
+            throw BusinessException.notFound("商品不存在");
+        }
+        if (!"ON_SHELF".equals(goods.getStatus())) {
+            throw BusinessException.badRequest("商品已下架");
+        }
+        int stock = goods.getStock() == null ? -1 : goods.getStock();
+        if (stock != -1 && stock <= 0) {
+            throw BusinessException.conflict("商品库存不足");
+        }
+        int price = goods.getPrice() == null ? 0 : goods.getPrice();
+        if (price <= 0) {
+            throw BusinessException.badRequest("商品兑换价格不正确");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        ExchangeOrder order = new ExchangeOrder();
+        order.setOrderNo(generateOrderNo());
+        order.setUserId(userId);
+        order.setGoodsId(goodsId);
+        order.setPointsCost(price);
+        order.setStatus("PENDING");
+        order.setRemark(remark == null ? "" : truncate(remark.trim(), 255));
+        order.setCreatedAt(now);
+        order.setUpdatedAt(now);
+        orderMapper.insert(order);
+
+        pointsService.change(userId, -price, "EXCHANGE", order.getId(),
+                "兑换商品：" + goods.getName());
+
+        if (stock != -1) {
+            goods.setStock(stock - 1);
+            goods.setUpdatedAt(now);
+            goodsMapper.updateById(goods);
+        }
+        return toOrderMap(order, goods);
+    }
+
+    @Override
+    public Map<String, Object> listMyOrders(Long userId, int page, int size) {
+        int safePage = Math.max(page, 1);
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        int offset = (safePage - 1) * safeSize;
+        List<Map<String, Object>> rows = orderMapper.selectUserOrders(userId, offset, safeSize);
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (Map<String, Object> row : rows) {
+            items.add(normalizeOrderRow(row));
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("items", items);
+        result.put("total", orderMapper.countUserOrders(userId));
+        result.put("page", safePage);
+        result.put("size", safeSize);
+        return result;
+    }
+
+    @Override
+    public Map<String, Object> listAdminOrders(String status, String keyword, int page, int size) {
+        String safeStatus = status == null ? "" : status.trim();
+        if (!safeStatus.isEmpty() && !ORDER_STATUSES.contains(safeStatus)) {
+            throw BusinessException.badRequest("订单状态不正确");
+        }
+        String safeKeyword = keyword == null ? "" : keyword.trim();
+        int safePage = Math.max(page, 1);
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        int offset = (safePage - 1) * safeSize;
+        List<Map<String, Object>> rows = orderMapper.selectAdminOrders(
+                safeStatus, safeKeyword, offset, safeSize);
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (Map<String, Object> row : rows) {
+            Map<String, Object> item = normalizeOrderRow(row);
+            item.put("userId", toLong(row.get("userId")));
+            item.put("username", row.get("username"));
+            item.put("nickname", row.get("nickname"));
+            items.add(item);
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("items", items);
+        result.put("total", orderMapper.countAdminOrders(safeStatus, safeKeyword));
+        result.put("page", safePage);
+        result.put("size", safeSize);
+        return result;
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> deliver(Long orderId) {
+        ExchangeOrder order = requireOrder(orderId);
+        if (!"PENDING".equals(order.getStatus())) {
+            throw BusinessException.conflict("仅待发放的订单可以标记已发放");
+        }
+        order.setStatus("DELIVERED");
+        order.setUpdatedAt(LocalDateTime.now());
+        orderMapper.updateById(order);
+        return toOrderMap(order, goodsMapper.selectById(order.getGoodsId()));
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> cancel(Long orderId) {
+        ExchangeOrder order = requireOrder(orderId);
+        if (!"PENDING".equals(order.getStatus())) {
+            throw BusinessException.conflict("仅待发放的订单可以作废");
+        }
+        Goods goods = goodsMapper.selectByIdForUpdate(order.getGoodsId());
+        LocalDateTime now = LocalDateTime.now();
+        order.setStatus("CANCELLED");
+        order.setUpdatedAt(now);
+        orderMapper.updateById(order);
+
+        int cost = order.getPointsCost() == null ? 0 : order.getPointsCost();
+        if (cost > 0) {
+            pointsService.change(order.getUserId(), cost, "EXCHANGE_REFUND", order.getId(),
+                    "作废订单退款：" + order.getOrderNo());
+        }
+        if (goods != null && goods.getStock() != null && goods.getStock() != -1) {
+            goods.setStock(goods.getStock() + 1);
+            goods.setUpdatedAt(now);
+            goodsMapper.updateById(goods);
+        }
+        return toOrderMap(order, goods);
+    }
+
+    private ExchangeOrder requireOrder(Long orderId) {
+        ExchangeOrder order = orderMapper.selectById(orderId);
+        if (order == null) {
+            throw BusinessException.notFound("兑换订单不存在");
+        }
+        return order;
+    }
+
+    private String generateOrderNo() {
+        for (int i = 0; i < 5; i++) {
+            String candidate = LocalDateTime.now().format(ORDER_NO_TIME)
+                    + String.format("%04d", ThreadLocalRandom.current().nextInt(10000));
+            Long count = orderMapper.selectCount(new QueryWrapper<ExchangeOrder>()
+                    .eq("order_no", candidate));
+            if (count == null || count == 0) {
+                return candidate;
+            }
+        }
+        throw new IllegalStateException("生成订单编号失败");
+    }
+
+    private Map<String, Object> toOrderMap(ExchangeOrder order, Goods goods) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", order.getId());
+        item.put("orderNo", order.getOrderNo());
+        item.put("goodsId", order.getGoodsId());
+        item.put("goodsName", goods == null ? "" : goods.getName());
+        item.put("goodsImageUrl", goods == null ? "" : goods.getImageUrl());
+        item.put("pointsCost", order.getPointsCost());
+        item.put("status", order.getStatus());
+        item.put("remark", order.getRemark());
+        item.put("createdAt", order.getCreatedAt() == null ? null : order.getCreatedAt().toString());
+        return item;
+    }
+
+    private Map<String, Object> normalizeOrderRow(Map<String, Object> row) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", toLong(row.get("id")));
+        item.put("orderNo", row.get("orderNo"));
+        item.put("goodsId", row.get("goodsId") == null ? null : toLong(row.get("goodsId")));
+        item.put("goodsName", row.get("goodsName"));
+        item.put("goodsImageUrl", row.get("goodsImageUrl"));
+        item.put("pointsCost", toInt(row.get("pointsCost")));
+        item.put("status", row.get("status"));
+        item.put("remark", row.get("remark"));
+        item.put("createdAt", row.get("createdAt"));
+        return item;
+    }
+
+    private static long toLong(Object value) {
+        return value instanceof Number number ? number.longValue() : 0L;
+    }
+
+    private static int toInt(Object value) {
+        return value instanceof Number number ? number.intValue() : 0;
+    }
+
+    private static String truncate(String value, int max) {
+        return value.length() <= max ? value : value.substring(0, max);
+    }
+}
