@@ -5,6 +5,7 @@ import com.fengplus.common.exception.BusinessException;
 import com.fengplus.system.config.FengPlusProperties;
 import com.fengplus.system.entity.User;
 import com.fengplus.system.mapper.DashboardMapper;
+import com.fengplus.system.mapper.UserDataMapper;
 import com.fengplus.system.mapper.UserMapper;
 import com.fengplus.system.service.UserService;
 import org.springframework.stereotype.Service;
@@ -23,12 +24,14 @@ import java.util.Map;
 public class UserServiceImpl implements UserService {
 
     private final UserMapper userMapper;
+    private final UserDataMapper userDataMapper;
     private final DashboardMapper dashboardMapper;
     private final FengPlusProperties properties;
 
-    public UserServiceImpl(UserMapper userMapper, DashboardMapper dashboardMapper,
-                           FengPlusProperties properties) {
+    public UserServiceImpl(UserMapper userMapper, UserDataMapper userDataMapper,
+                           DashboardMapper dashboardMapper, FengPlusProperties properties) {
         this.userMapper = userMapper;
+        this.userDataMapper = userDataMapper;
         this.dashboardMapper = dashboardMapper;
         this.properties = properties;
     }
@@ -91,7 +94,7 @@ public class UserServiceImpl implements UserService {
             item.put("nickname", row.get("nickname"));
             item.put("avatarUrl", row.get("avatarUrl"));
             item.put("email", row.get("email"));
-            item.put("isAdmin", toInt(row.get("isAdmin")) == 1);
+            item.put("isAdmin", toBool(row.get("isAdmin")));
             item.put("status", row.get("status"));
             item.put("streakDays", toInt(row.get("streakDays")));
             item.put("balance", toInt(row.get("balance")));
@@ -136,6 +139,33 @@ public class UserServiceImpl implements UserService {
         user.setIsAdmin(admin ? 1 : 0);
         user.setUpdatedAt(LocalDateTime.now());
         userMapper.updateById(user);
+    }
+
+    @Override
+    @Transactional
+    public void deleteUser(Long operatorId, Long userId) {
+        User user = requireUser(userId);
+        if (user.getId().equals(operatorId)) {
+            throw BusinessException.badRequest("不能删除当前登录账号");
+        }
+        if (Integer.valueOf(1).equals(user.getIsAdmin())) {
+            Long otherAdmins = userMapper.selectCount(new QueryWrapper<User>()
+                    .eq("is_admin", 1)
+                    .ne("id", userId));
+            if (otherAdmins == null || otherAdmins == 0) {
+                throw BusinessException.conflict("至少保留一名管理员");
+            }
+        }
+        userDataMapper.deleteMealImagesByUser(userId);
+        userDataMapper.deleteMealItemsByUser(userId);
+        userDataMapper.deleteMealsByUser(userId);
+        userDataMapper.deleteUserTasksByUser(userId);
+        userDataMapper.deletePointsLogsByUser(userId);
+        userDataMapper.deletePointsAccountByUser(userId);
+        userDataMapper.deleteExchangeOrdersByUser(userId);
+        userDataMapper.deleteAiUsageByUser(userId);
+        userDataMapper.deleteFilesByUser(userId);
+        userMapper.deleteById(userId);
     }
 
     @Override
@@ -212,5 +242,18 @@ public class UserServiceImpl implements UserService {
 
     private static int toInt(Object value) {
         return value instanceof Number number ? number.intValue() : 0;
+    }
+
+    private static boolean toBool(Object value) {
+        if (value instanceof Boolean bool) {
+            return bool;
+        }
+        if (value instanceof Number number) {
+            return number.intValue() == 1;
+        }
+        if (value instanceof String text) {
+            return "1".equals(text.trim()) || "true".equalsIgnoreCase(text.trim());
+        }
+        return false;
     }
 }

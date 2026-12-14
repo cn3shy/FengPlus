@@ -8,4 +8,12 @@
         WHERE user_id = #{userId}
           AND meal_date = #{date}
     </select>
+
+    <select id="selectDistinctMealFactsByUser" resultType="java.util.LinkedHashMap">
+        SELECT DISTINCT
+            DATE_FORMAT(meal_date, '%Y-%m-%d') AS mealDate,
+            meal_type AS mealType
+        FROM fp_meal
+        WHERE user_id = #{userId}
+    </select>
 </mapper>

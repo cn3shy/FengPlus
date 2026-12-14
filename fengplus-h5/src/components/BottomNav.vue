@@ -22,7 +22,6 @@ const route = useRoute()
 
 const items = [
   { to: '/', label: '今日', icon: 'home-o', match: (p) => p === '/' },
-  { to: '/history', label: '历史', icon: 'calendar-o', match: (p) => p.startsWith('/history') },
   { to: '/tasks', label: '任务', icon: 'todo-list-o', match: (p) => p.startsWith('/tasks') },
   { to: '/shop', label: '商城', icon: 'shop-o', match: (p) => p.startsWith('/shop') },
   { to: '/profile', label: '我的', icon: 'user-o', match: (p) => p.startsWith('/profile') || p.startsWith('/points') },

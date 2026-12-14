@@ -1,13 +1,5 @@
 <template>
-  <div class="page page-with-nav">
-    <header class="hero-header">
-      <div>
-        <p class="hero-eyebrow">每一餐都值得记住</p>
-        <h1 class="hero-title">记录历史</h1>
-      </div>
-      <span class="month-badge">{{ monthLabel }}</span>
-    </header>
-
+  <div class="history-panel">
     <section class="card calendar-card">
       <div class="calendar-head">
         <button type="button" class="month-arrow" aria-label="上个月" @click="changeMonth(-1)">

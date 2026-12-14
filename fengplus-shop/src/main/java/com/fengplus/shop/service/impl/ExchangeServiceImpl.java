@@ -144,21 +144,62 @@ public class ExchangeServiceImpl implements ExchangeService {
         if (!"PENDING".equals(order.getStatus())) {
             throw BusinessException.conflict("仅待发放的订单可以作废");
         }
-        Goods goods = goodsMapper.selectByIdForUpdate(order.getGoodsId());
+        return changeStatus(order, "CANCELLED");
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> updateStatus(Long orderId, String status) {
+        String target = status == null ? "" : status.trim();
+        if (!ORDER_STATUSES.contains(target)) {
+            throw BusinessException.badRequest("订单状态不正确");
+        }
+        ExchangeOrder order = requireOrder(orderId);
+        if (target.equals(order.getStatus())) {
+            return toOrderMap(order, goodsMapper.selectById(order.getGoodsId()));
+        }
+        return changeStatus(order, target);
+    }
+
+    private Map<String, Object> changeStatus(ExchangeOrder order, String target) {
+        String current = order.getStatus();
+        boolean wasCancelled = "CANCELLED".equals(current);
+        boolean becomesCancelled = "CANCELLED".equals(target);
         LocalDateTime now = LocalDateTime.now();
-        order.setStatus("CANCELLED");
+        Goods goods = null;
+        if (becomesCancelled && !wasCancelled) {
+            goods = goodsMapper.selectByIdForUpdate(order.getGoodsId());
+            int cost = order.getPointsCost() == null ? 0 : order.getPointsCost();
+            if (cost > 0) {
+                pointsService.change(order.getUserId(), cost, "EXCHANGE_REFUND", order.getId(),
+                        "作废订单退款：" + order.getOrderNo());
+            }
+            if (goods != null && goods.getStock() != null && goods.getStock() != -1) {
+                goods.setStock(goods.getStock() + 1);
+                goods.setUpdatedAt(now);
+                goodsMapper.updateById(goods);
+            }
+        } else if (wasCancelled && !becomesCancelled) {
+            goods = goodsMapper.selectByIdForUpdate(order.getGoodsId());
+            if (goods != null && goods.getStock() != null && goods.getStock() != -1) {
+                if (goods.getStock() <= 0) {
+                    throw BusinessException.conflict("商品库存不足，无法恢复订单");
+                }
+                goods.setStock(goods.getStock() - 1);
+                goods.setUpdatedAt(now);
+                goodsMapper.updateById(goods);
+            }
+            int cost = order.getPointsCost() == null ? 0 : order.getPointsCost();
+            if (cost > 0) {
+                pointsService.change(order.getUserId(), -cost, "EXCHANGE", order.getId(),
+                        "恢复订单扣款：" + order.getOrderNo());
+            }
+        }
+        order.setStatus(target);
         order.setUpdatedAt(now);
         orderMapper.updateById(order);
-
-        int cost = order.getPointsCost() == null ? 0 : order.getPointsCost();
-        if (cost > 0) {
-            pointsService.change(order.getUserId(), cost, "EXCHANGE_REFUND", order.getId(),
-                    "作废订单退款：" + order.getOrderNo());
-        }
-        if (goods != null && goods.getStock() != null && goods.getStock() != -1) {
-            goods.setStock(goods.getStock() + 1);
-            goods.setUpdatedAt(now);
-            goodsMapper.updateById(goods);
+        if (goods == null) {
+            goods = goodsMapper.selectById(order.getGoodsId());
         }
         return toOrderMap(order, goods);
     }

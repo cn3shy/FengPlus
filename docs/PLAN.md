@@ -130,7 +130,7 @@
 
 - 每日任务在每天 0 点重置。
 - 只有保存记录时才触发任务判断。
-- 删除记录不收回已经发放的小蜜蜂。
+- 修改或删除记录后会按当前记录重新核对任务；不再满足条件的任务会收回已发放的小蜜蜂。
 - 修改或删除任务不影响已经发放的小蜜蜂。
 - 兑换订单被作废时，退还小蜜蜂。
 
@@ -146,7 +146,7 @@
 | 统计 | 日、周、月的热量和消费汇总，以及连续记录天数 |
 | 任务中心 | 查看任务和完成情况，完成后自动发放小蜜蜂 |
 | 兑换商店 | 浏览商品，用小蜜蜂兑换，查看兑换记录 |
-| 我的 | 小蜜蜂余额、收支明细、个人信息、退出登录 |
+| 我的 | 小蜜蜂余额、收支明细入口、数据统计、记录历史、兑换记录、个人信息、退出登录 |
 
 ### 管理端
 
@@ -367,6 +367,7 @@ FengPlus/
 | 管理端 | GET | `/api/admin/users` | 用户列表 |
 | 管理端 | PUT | `/api/admin/users/{id}/status` | 禁用或启用用户 |
 | 管理端 | PUT | `/api/admin/users/{id}/admin` | 设置或取消管理员 |
+| 管理端 | DELETE | `/api/admin/users/{id}` | 删除用户及其相关数据 |
 | 管理端 | POST | `/api/admin/points/adjust` | 调整小蜜蜂余额 |
 | 管理端 | GET | `/api/admin/tasks` | 任务列表 |
 | 管理端 | POST | `/api/admin/tasks` | 新建任务 |
@@ -378,6 +379,7 @@ FengPlus/
 | 管理端 | GET | `/api/admin/orders` | 兑换订单列表 |
 | 管理端 | PUT | `/api/admin/orders/{id}/deliver` | 标记已发放 |
 | 管理端 | PUT | `/api/admin/orders/{id}/cancel` | 作废订单并退还小蜜蜂 |
+| 管理端 | PUT | `/api/admin/orders/{id}/status` | 修改订单状态 |
 | 管理端 | GET | `/api/admin/ai-usage` | AI 调用统计 |
 
 ## 13. 配置项

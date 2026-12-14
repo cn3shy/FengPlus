@@ -163,7 +163,7 @@ public class MealServiceImpl implements MealService {
         mealMapper.insert(meal);
 
         saveChildren(meal.getId(), input);
-        return afterMealSaved(userId, meal.getId(), input);
+        return afterMealSaved(userId, meal.getId(), input, List.of(input.mealDate()));
     }
 
     @Override
@@ -173,11 +173,12 @@ public class MealServiceImpl implements MealService {
         if (meal == null || !meal.getUserId().equals(userId)) {
             throw BusinessException.notFound("用餐记录不存在");
         }
+        LocalDate oldMealDate = meal.getMealDate();
         if (data.get("mealDate") == null) {
             data = new LinkedHashMap<>(data);
-            data.put("mealDate", meal.getMealDate());
+            data.put("mealDate", oldMealDate);
         }
-        MealInput input = parseInput(userId, data, meal.getMealDate());
+        MealInput input = parseInput(userId, data, oldMealDate);
 
         meal.setMealDate(input.mealDate());
         meal.setMealType(input.mealType());
@@ -191,7 +192,7 @@ public class MealServiceImpl implements MealService {
         mealItemMapper.delete(new QueryWrapper<MealItem>().eq("meal_id", mealId));
         mealImageMapper.delete(new QueryWrapper<MealImage>().eq("meal_id", mealId));
         saveChildren(mealId, input);
-        return afterMealSaved(userId, mealId, input);
+        return afterMealSaved(userId, mealId, input, List.of(oldMealDate, input.mealDate()));
     }
 
     @Override
@@ -204,6 +205,10 @@ public class MealServiceImpl implements MealService {
         mealItemMapper.delete(new QueryWrapper<MealItem>().eq("meal_id", mealId));
         mealImageMapper.delete(new QueryWrapper<MealImage>().eq("meal_id", mealId));
         mealMapper.deleteById(mealId);
+        Map<String, Object> user = userService.findAuthUser(userId);
+        int streakDays = user != null && user.get("streakDays") instanceof Number number
+                ? number.intValue() : 0;
+        taskService.handleMealChange(userId, List.of(meal.getMealDate()), meal.getMealDate(), streakDays);
     }
 
     @Override
@@ -236,13 +241,16 @@ public class MealServiceImpl implements MealService {
         }
     }
 
-    private Map<String, Object> afterMealSaved(Long userId, Long mealId, MealInput input) {
+    private Map<String, Object> afterMealSaved(Long userId, Long mealId, MealInput input,
+                                               List<LocalDate> affectedDates) {
         Map<String, Object> streakResult = userService.touchStreak(userId, input.mealDate());
         int streakDays = streakResult.get("streakDays") instanceof Number number
                 ? number.intValue() : 0;
-        Map<String, Object> taskResult = taskService.handleMealSaved(
-                userId, input.mealType(), input.mealDate(), streakDays);
-        int pointsEarned = taskResult.get("awardedPoints") instanceof Number number
+        Map<String, Object> taskResult = taskService.handleMealChange(
+                userId, affectedDates, input.mealDate(), streakDays);
+        int awardedPoints = taskResult.get("awardedPoints") instanceof Number number
+                ? number.intValue() : 0;
+        int revokedPoints = taskResult.get("revokedPoints") instanceof Number number
                 ? number.intValue() : 0;
         List<String> completedTasks = new ArrayList<>();
         if (taskResult.get("completedTasks") instanceof List<?> list) {
@@ -250,12 +258,20 @@ public class MealServiceImpl implements MealService {
                 completedTasks.add(String.valueOf(value));
             }
         }
+        List<String> revokedTasks = new ArrayList<>();
+        if (taskResult.get("revokedTasks") instanceof List<?> list) {
+            for (Object value : list) {
+                revokedTasks.add(String.valueOf(value));
+            }
+        }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("id", mealId);
         result.put("totalCalorie", input.totalCalorie());
         result.put("totalCost", input.totalCost());
-        result.put("pointsEarned", pointsEarned);
+        result.put("pointsEarned", awardedPoints - revokedPoints);
+        result.put("revokedPoints", revokedPoints);
         result.put("completedTasks", completedTasks);
+        result.put("revokedTasks", revokedTasks);
         return result;
     }
 

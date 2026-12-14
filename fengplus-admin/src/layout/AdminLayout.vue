@@ -4,7 +4,7 @@
       <div class="brand">
         <span class="brand-mark">🐝</span>
         <div class="brand-text">
-          <strong>FengPlus</strong>
+          <strong>养成日记</strong>
           <small>管理后台</small>
         </div>
       </div>
@@ -21,13 +21,6 @@
           <span>{{ item.label }}</span>
         </router-link>
       </nav>
-
-      <div class="sidebar-foot">
-        <a href="/" class="visit-link">
-          <el-icon><Back /></el-icon>
-          <span>进入用户端</span>
-        </a>
-      </div>
     </aside>
 
     <div class="main-area">
@@ -51,8 +44,7 @@
             </button>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="home">进入用户端</el-dropdown-item>
-                <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
+                <el-dropdown-item command="logout">退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
@@ -96,10 +88,6 @@ function isActive(item) {
 }
 
 async function handleCommand(command) {
-  if (command === 'home') {
-    window.location.href = '/'
-    return
-  }
   if (command === 'logout') {
     try {
       await ElMessageBox.confirm('退出后需要重新使用 ShyID 登录，确定退出吗？', '退出登录', {

@@ -64,6 +64,7 @@ const hasMore = computed(() => items.value.length < total.value)
 
 const bizLabels = {
   TASK: '任务奖励',
+  TASK_REVOKE: '任务奖励收回',
   EXCHANGE: '兑换商品',
   EXCHANGE_REFUND: '订单退款',
   ADMIN_ADJUST: '管理员调整',

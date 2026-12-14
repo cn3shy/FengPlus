@@ -8,6 +8,8 @@ public record MealSaveResponse(
         int totalCalorie,
         BigDecimal totalCost,
         int pointsEarned,
-        List<String> completedTasks
+        int revokedPoints,
+        List<String> completedTasks,
+        List<String> revokedTasks
 ) {
 }

@@ -8,7 +8,7 @@
           <i v-for="n in 7" :key="n"></i>
         </div>
       </div>
-      <h1>FengPlus</h1>
+      <h1>养成日记</h1>
       <p class="tagline">好好吃饭，认真生活</p>
     </div>
 
@@ -24,7 +24,7 @@
         <span>使用 ShyID 登录</span>
         <van-icon name="arrow" />
       </button>
-      <p class="login-tip">登录即表示同意使用 ShyID 统一账号访问 FengPlus</p>
+      <p class="login-tip">登录即表示同意使用 ShyID 统一账号访问养成日记</p>
     </div>
   </div>
 </template>

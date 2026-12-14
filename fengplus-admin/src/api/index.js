@@ -30,6 +30,10 @@ export function updateUserAdmin(id, isAdmin) {
   return api.put(`/api/admin/users/${id}/admin`, { isAdmin })
 }
 
+export function deleteUser(id) {
+  return api.del(`/api/admin/users/${id}`)
+}
+
 export function adjustPoints(data) {
   return api.post('/api/admin/points/adjust', data)
 }
@@ -77,6 +81,10 @@ export function deliverOrder(id) {
 
 export function cancelOrder(id) {
   return api.put(`/api/admin/orders/${id}/cancel`)
+}
+
+export function updateOrderStatus(id, status) {
+  return api.put(`/api/admin/orders/${id}/status`, { status })
 }
 
 export function fetchAiUsage(limit = 50) {

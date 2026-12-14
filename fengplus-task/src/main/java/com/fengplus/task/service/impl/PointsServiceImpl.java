@@ -22,7 +22,7 @@ import java.util.Set;
 public class PointsServiceImpl implements PointsService {
 
     private static final Set<String> BIZ_TYPES = Set.of(
-            "TASK", "EXCHANGE", "EXCHANGE_REFUND", "ADMIN_ADJUST");
+            "TASK", "TASK_REVOKE", "EXCHANGE", "EXCHANGE_REFUND", "ADMIN_ADJUST");
 
     private final PointsAccountMapper accountMapper;
     private final PointsLogMapper logMapper;
@@ -101,7 +101,8 @@ public class PointsServiceImpl implements PointsService {
         }
         int balance = account.getBalance() == null ? 0 : account.getBalance();
         int newBalance = balance + changeValue;
-        if (newBalance < 0) {
+        boolean allowNegative = "TASK_REVOKE".equals(bizType);
+        if (newBalance < 0 && !allowNegative) {
             throw BusinessException.badRequest("小蜜蜂余额不足");
         }
         LocalDateTime now = LocalDateTime.now();

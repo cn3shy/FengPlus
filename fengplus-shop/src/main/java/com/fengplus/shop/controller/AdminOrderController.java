@@ -4,6 +4,9 @@ import com.fengplus.common.api.ApiResponse;
 import com.fengplus.shop.dto.AdminOrderItem;
 import com.fengplus.shop.dto.AdminOrderPageResponse;
 import com.fengplus.shop.dto.OrderItem;
+import com.fengplus.shop.dto.UpdateOrderStatusRequest;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.RequestBody;
 import com.fengplus.shop.service.ExchangeService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -58,6 +61,12 @@ public class AdminOrderController {
     @PutMapping("/{id}/cancel")
     public ApiResponse<OrderItem> cancel(@PathVariable Long id) {
         return ApiResponse.ok(OrderItem.from(exchangeService.cancel(id)));
+    }
+
+    @PutMapping("/{id}/status")
+    public ApiResponse<OrderItem> updateStatus(@PathVariable Long id,
+                                               @Valid @RequestBody UpdateOrderStatusRequest request) {
+        return ApiResponse.ok(OrderItem.from(exchangeService.updateStatus(id, request.status())));
     }
 
     @SuppressWarnings("unchecked")

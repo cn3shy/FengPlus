@@ -85,7 +85,7 @@ public class AuthServiceImpl implements AuthService {
                 .queryParam("response_type", "code")
                 .queryParam("client_id", shyIdProperties.clientId())
                 .queryParam("redirect_uri", fpProperties.callbackUrl())
-                .queryParam("scope", "openid profile email")
+                .queryParam("scope", "openid")
                 .queryParam("state", state)
                 .queryParam("nonce", nonce)
                 .queryParam("code_challenge", codeChallenge)
@@ -151,15 +151,31 @@ public class AuthServiceImpl implements AuthService {
         }
         String idToken = tokenResponse.get("id_token").asText();
         JWTClaimsSet claims = verifyIdToken(idToken, jwksUri, nonce);
+        JsonNode userInfo = fetchUserInfo(discoveryNode, tokenResponse);
 
         String sub = claimString(claims, "sub");
         if (sub == null || sub.isBlank()) {
+            sub = jsonString(userInfo, "sub");
+        }
+        if (sub == null || sub.isBlank()) {
             throw BusinessException.unauthorized("登录服务未返回用户标识");
         }
-        String preferredUsername = claimString(claims, "preferred_username");
-        String name = claimString(claims, "name");
-        String picture = claimString(claims, "picture");
-        String email = claimString(claims, "email");
+        String preferredUsername = firstNonBlank(
+                claimString(claims, "preferred_username"),
+                jsonString(userInfo, "preferred_username"),
+                jsonString(userInfo, "username"));
+        String name = firstNonBlank(
+                claimString(claims, "name"),
+                jsonString(userInfo, "name"),
+                jsonString(userInfo, "nickname"));
+        String picture = firstNonBlank(
+                claimString(claims, "picture"),
+                jsonString(userInfo, "picture"),
+                jsonString(userInfo, "avatarUrl"),
+                jsonString(userInfo, "avatar"));
+        String email = firstNonBlank(
+                claimString(claims, "email"),
+                jsonString(userInfo, "email"));
         String username = firstNonBlank(preferredUsername, name, sub);
         String nickname = firstNonBlank(name, preferredUsername, "用户");
         Map<String, Object> user = new LinkedHashMap<>(
@@ -320,6 +336,34 @@ public class AuthServiceImpl implements AuthService {
 
     private static String base64Url(byte[] bytes) {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private JsonNode fetchUserInfo(JsonNode discoveryNode, JsonNode tokenResponse) {
+        String userInfoEndpoint = discoveryNode.path("userinfo_endpoint").asText();
+        String accessToken = tokenResponse.hasNonNull("access_token")
+                ? tokenResponse.get("access_token").asText() : "";
+        if (userInfoEndpoint.isBlank() || accessToken.isBlank()) {
+            return null;
+        }
+        try {
+            return restClient.get()
+                    .uri(userInfoEndpoint)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .retrieve()
+                    .body(JsonNode.class);
+        } catch (Exception exception) {
+            log.debug("ShyID userinfo fetch skipped: {}", exception.getMessage());
+            return null;
+        }
+    }
+
+    private static String jsonString(JsonNode node, String field) {
+        if (node == null || !node.hasNonNull(field)) {
+            return null;
+        }
+        String value = node.get(field).asText();
+        return value == null || value.isBlank() ? null : value;
     }
 
     private static String claimString(JWTClaimsSet claims, String name) {

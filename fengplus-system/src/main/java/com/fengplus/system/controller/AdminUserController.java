@@ -9,6 +9,7 @@ import com.fengplus.system.dto.UpdateAdminRequest;
 import com.fengplus.system.dto.UpdateStatusRequest;
 import com.fengplus.system.service.UserService;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -88,6 +89,12 @@ public class AdminUserController {
     public ApiResponse<Void> updateAdmin(@PathVariable Long id,
                                          @Valid @RequestBody UpdateAdminRequest request) {
         userService.updateAdmin(AuthContext.requireUserId(), id, Boolean.TRUE.equals(request.isAdmin()));
+        return ApiResponse.ok();
+    }
+
+    @DeleteMapping("/users/{id}")
+    public ApiResponse<Void> deleteUser(@PathVariable Long id) {
+        userService.deleteUser(AuthContext.requireUserId(), id);
         return ApiResponse.ok();
     }
 

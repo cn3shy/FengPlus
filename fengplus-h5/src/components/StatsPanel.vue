@@ -1,9 +1,6 @@
 <template>
-  <div class="page-subpage stats-page">
-    <PageNav title="数据统计" />
-
-    <div class="page stats-content">
-      <div class="period-tabs" role="tablist" aria-label="统计周期">
+  <div class="stats-content">
+    <div class="period-tabs" role="tablist" aria-label="统计周期">
         <button
           v-for="tab in tabs"
           :key="tab.value"
@@ -181,15 +178,13 @@
             </table>
           </details>
         </template>
-      </template>
-    </div>
+    </template>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { showToast } from 'vant'
-import PageNav from '@/components/PageNav.vue'
 import { fetchDailyStats, fetchMonthlyStats, fetchWeeklyStats } from '@/api'
 import {
   MEAL_TYPES,
@@ -362,7 +357,7 @@ onMounted(load)
 
 <style scoped>
 .stats-content {
-  padding-top: 10px;
+  padding-top: 0;
 }
 
 .period-tabs {
