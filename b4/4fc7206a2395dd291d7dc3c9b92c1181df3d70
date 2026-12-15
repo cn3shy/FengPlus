@@ -1,0 +1,68 @@
+fengplus-system/src/main/java/com/fengplus/system/service/impl/AuthServiceImpl.java
+  s_8c8ba222bad9fc::t_d1b711071f44f0 19
+  s_8c8ba222bad9fc::t_96e01532727297 214
+  s_8c8ba222bad9fc::t_9b6a9a94f84d7b 262-274
+fengplus-h5/src/auth.js
+  s_8c8ba222bad9fc::t_2c7cf64a022a9a 39-45
+fengplus-h5/src/api/index.js
+  s_8c8ba222bad9fc::t_2c7cf64a022a9a 30-31
+.github/workflows/build.yml
+  s_8c8ba222bad9fc::t_3dd822134b0ced 61
+fengplus-admin/src/views/LoginView.vue
+  s_8c8ba222bad9fc::t_81e256b98b2f82 26-27
+fengplus-meal/src/main/java/com/fengplus/meal/controller/MealController.java
+  s_8c8ba222bad9fc::t_9237728e75abee 94
+fengplus-h5/src/api/http.js
+  s_8c8ba222bad9fc::t_2c7cf64a022a9a 13-15
+fengplus-system/src/main/java/com/fengplus/system/service/impl/UserServiceImpl.java
+  s_8c8ba222bad9fc::t_15f489c983f82d 132-134,187,204-205
+  s_8c8ba222bad9fc::t_beedc7fae52d0a 6,32,35-36,41,174
+  s_8c8ba222bad9fc::t_370475837e5185 23
+  s_8c8ba222bad9fc::t_2643f21aba4a4c 179,181,183-186,188-194,198,202-203
+fengplus-shop/src/main/java/com/fengplus/shop/service/impl/ExchangeServiceImpl.java
+  s_8c8ba222bad9fc::t_f1b857b1a7e78d 161-166
+fengplus-system/src/main/java/com/fengplus/system/service/AuthService.java
+  s_8c8ba222bad9fc::t_9b6a9a94f84d7b 16-17
+fengplus-meal/src/main/java/com/fengplus/meal/dto/MealEstimateRequest.java
+  s_8c8ba222bad9fc::t_9237728e75abee 3,5-7
+fengplus-meal/src/main/java/com/fengplus/meal/service/impl/AiEstimateServiceImpl.java
+  s_8c8ba222bad9fc::t_9237728e75abee 55,62,73-87,120-121
+fengplus-system/src/main/java/com/fengplus/system/mapper/DashboardMapper.java
+  s_8c8ba222bad9fc::t_1af233b0480257 6,13-16
+  s_8c8ba222bad9fc::t_370475837e5185 4
+fengplus-h5/src/views/MealEditView.vue
+  s_8c8ba222bad9fc::t_2c7cf64a022a9a 337
+fengplus-meal/src/main/java/com/fengplus/meal/service/AiEstimateService.java
+  s_8c8ba222bad9fc::t_9237728e75abee 3,8
+fengplus-h5/src/components/StatsPanel.vue
+  s_8c8ba222bad9fc::t_652bf81f769499 213,311,315-320,322,324-327,329-331,335-337
+fengplus-meal/src/main/java/com/fengplus/meal/service/MealService.java
+  s_8c8ba222bad9fc::t_9237728e75abee 17
+  s_8c8ba222bad9fc::t_bd072b755a4d66 4
+fengplus-h5/src/components/HistoryPanel.vue
+  s_8c8ba222bad9fc::t_81e256b98b2f82 112-113,150,153,166,170
+fengplus-meal/src/main/java/com/fengplus/meal/service/impl/MealServiceImpl.java
+  s_8c8ba222bad9fc::t_09724ceb0dda02 247
+  s_8c8ba222bad9fc::t_370475837e5185 208-209
+  s_8c8ba222bad9fc::t_9237728e75abee 215-216,219-223
+fengplus-system/src/main/resources/mapper/system/DashboardMapper.xml
+  s_8c8ba222bad9fc::t_1af233b0480257 5-33
+fengplus-system/src/main/java/com/fengplus/system/service/UserService.java
+  s_8c8ba222bad9fc::t_2643f21aba4a4c 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b44fc7206a2395dd291d7dc3c9b92c1181df3d70",
+  "prompts": {},
+  "sessions": {
+    "s_8c8ba222bad9fc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27405-1cd8-7f40-8433-3997b8c9d589",
+        "model": "group/workbuddy-glm"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
