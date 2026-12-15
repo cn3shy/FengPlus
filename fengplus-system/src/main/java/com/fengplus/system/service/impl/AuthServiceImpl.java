@@ -86,7 +86,7 @@ public class AuthServiceImpl implements AuthService {
                 .queryParam("response_type", "code")
                 .queryParam("client_id", shyIdProperties.clientId())
                 .queryParam("redirect_uri", fpProperties.callbackUrl())
-                .queryParam("scope", "openid")
+                .queryParam("scope", "openid profile")
                 .queryParam("state", state)
                 .queryParam("nonce", nonce)
                 .queryParam("code_challenge", codeChallenge)
