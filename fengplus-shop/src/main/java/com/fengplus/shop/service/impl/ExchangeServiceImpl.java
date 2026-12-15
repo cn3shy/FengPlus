@@ -158,6 +158,12 @@ public class ExchangeServiceImpl implements ExchangeService {
         if (target.equals(order.getStatus())) {
             return toOrderMap(order, goodsMapper.selectById(order.getGoodsId()));
         }
+        String current = order.getStatus();
+        boolean pendingToDelivered = "PENDING".equals(current) && "DELIVERED".equals(target);
+        boolean pendingToCancelled = "PENDING".equals(current) && "CANCELLED".equals(target);
+        if (!pendingToDelivered && !pendingToCancelled) {
+            throw BusinessException.conflict("仅待发放的订单可以变更状态");
+        }
         return changeStatus(order, target);
     }
 

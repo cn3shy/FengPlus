@@ -210,6 +210,7 @@ const anchorDate = ref(todayString())
 const loading = ref(false)
 const stats = ref(null)
 const activeIndex = ref(-1)
+let loadRequestId = 0
 
 const today = todayString()
 
@@ -307,21 +308,33 @@ function formatInt(value) {
 }
 
 async function load() {
+  const requestId = ++loadRequestId
   loading.value = true
   activeIndex.value = -1
   try {
-    if (period.value === 'daily') {
-      stats.value = await fetchDailyStats(anchorDate.value)
-    } else if (period.value === 'weekly') {
-      stats.value = await fetchWeeklyStats(anchorDate.value)
+    const currentPeriod = period.value
+    let data
+    if (currentPeriod === 'daily') {
+      data = await fetchDailyStats(anchorDate.value)
+    } else if (currentPeriod === 'weekly') {
+      data = await fetchWeeklyStats(anchorDate.value)
     } else {
-      stats.value = await fetchMonthlyStats(anchorDate.value.slice(0, 7))
+      data = await fetchMonthlyStats(anchorDate.value.slice(0, 7))
     }
+    if (requestId !== loadRequestId) {
+      return
+    }
+    stats.value = data
   } catch (error) {
+    if (requestId !== loadRequestId) {
+      return
+    }
     stats.value = null
     showToast(error.message || '加载统计数据失败')
   } finally {
-    loading.value = false
+    if (requestId === loadRequestId) {
+      loading.value = false
+    }
   }
 }
 

@@ -2,6 +2,35 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.fengplus.system.mapper.DashboardMapper">
 
+    <select id="selectLastRecordDate" resultType="java.time.LocalDate">
+        SELECT MAX(meal_date)
+        FROM fp_meal
+        WHERE user_id = #{userId} AND meal_date &lt;= CURDATE()
+    </select>
+
+    <select id="selectStreakDays" resultType="int">
+        SELECT COUNT(*)
+        FROM (
+            SELECT meal_date,
+                   DATE_SUB(meal_date, INTERVAL ROW_NUMBER() OVER (ORDER BY meal_date DESC) DAY) AS grp
+            FROM (
+                SELECT DISTINCT meal_date
+                FROM fp_meal
+                WHERE user_id = #{userId} AND meal_date &lt;= CURDATE()
+            ) d
+        ) g
+        WHERE grp = (
+            SELECT DATE_SUB(meal_date, INTERVAL ROW_NUMBER() OVER (ORDER BY meal_date DESC) DAY)
+            FROM (
+                SELECT DISTINCT meal_date
+                FROM fp_meal
+                WHERE user_id = #{userId} AND meal_date &lt;= CURDATE()
+            ) d2
+            ORDER BY meal_date DESC
+            LIMIT 1
+        )
+    </select>
+
     <select id="selectDashboard" resultType="java.util.LinkedHashMap">
         SELECT
             (SELECT COUNT(*) FROM fp_user) AS userCount,

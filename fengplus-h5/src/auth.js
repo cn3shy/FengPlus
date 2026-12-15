@@ -36,6 +36,13 @@ export function clearAuth() {
   authState.loaded = true
 }
 
+if (typeof window !== 'undefined') {
+  window.addEventListener('fp:forbidden', () => {
+    authState.user = null
+    authState.loaded = true
+  })
+}
+
 export async function logout() {
   try {
     await logoutApi()

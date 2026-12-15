@@ -27,8 +27,8 @@ export function deleteMeal(id) {
   return api.del(`/api/meals/${id}`)
 }
 
-export function estimateMeal(fileId) {
-  return api.post('/api/meals/estimate', { fileId })
+export function estimateMeal(fileIds) {
+  return api.post('/api/meals/estimate', { fileIds })
 }
 
 export function fetchDailyStats(date) {

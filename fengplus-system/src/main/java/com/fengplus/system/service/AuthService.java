@@ -13,4 +13,6 @@ public interface AuthService {
     Long resolveUserId(String cookieValue);
 
     void logout(String cookieValue);
+
+    void clearUserSessions(Long userId);
 }

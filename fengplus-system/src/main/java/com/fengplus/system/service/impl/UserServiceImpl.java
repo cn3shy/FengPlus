@@ -3,6 +3,7 @@ package com.fengplus.system.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.fengplus.common.exception.BusinessException;
 import com.fengplus.system.config.FengPlusProperties;
+import com.fengplus.system.service.AuthService;
 import com.fengplus.system.entity.User;
 import com.fengplus.system.mapper.DashboardMapper;
 import com.fengplus.system.mapper.UserDataMapper;
@@ -19,6 +20,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 public class UserServiceImpl implements UserService {
@@ -27,13 +29,16 @@ public class UserServiceImpl implements UserService {
     private final UserDataMapper userDataMapper;
     private final DashboardMapper dashboardMapper;
     private final FengPlusProperties properties;
+    private final AuthService authService;
 
     public UserServiceImpl(UserMapper userMapper, UserDataMapper userDataMapper,
-                           DashboardMapper dashboardMapper, FengPlusProperties properties) {
+                           DashboardMapper dashboardMapper, FengPlusProperties properties,
+                           AuthService authService) {
         this.userMapper = userMapper;
         this.userDataMapper = userDataMapper;
         this.dashboardMapper = dashboardMapper;
         this.properties = properties;
+        this.authService = authService;
     }
 
     @Override
@@ -64,9 +69,6 @@ public class UserServiceImpl implements UserService {
             user.setNickname(nickname);
             user.setAvatarUrl(avatarUrl);
             user.setEmail(email);
-            if (matchesAdmin(username, initAdmin) && !Integer.valueOf(1).equals(user.getIsAdmin())) {
-                user.setIsAdmin(1);
-            }
             user.setUpdatedAt(now);
             userMapper.updateById(user);
         }
@@ -127,6 +129,9 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public void updateAdmin(Long operatorId, Long userId, boolean admin) {
+        if (operatorId != null && operatorId.equals(userId)) {
+            throw BusinessException.badRequest("不能修改自己的管理员身份");
+        }
         User user = requireUser(userId);
         if (!admin && Integer.valueOf(1).equals(user.getIsAdmin())) {
             Long otherAdmins = userMapper.selectCount(new QueryWrapper<User>()
@@ -166,33 +171,36 @@ public class UserServiceImpl implements UserService {
         userDataMapper.deleteAiUsageByUser(userId);
         userDataMapper.deleteFilesByUser(userId);
         userMapper.deleteById(userId);
+        authService.clearUserSessions(userId);
     }
 
     @Override
     @Transactional
-    public Map<String, Object> touchStreak(Long userId, LocalDate recordDate) {
+    public Map<String, Object> recalculateStreak(Long userId) {
         User user = requireUser(userId);
+        LocalDate lastRecordDate = dashboardMapper.selectLastRecordDate(userId);
         int current = user.getStreakDays() == null ? 0 : user.getStreakDays();
-        boolean increased = false;
-        if (recordDate != null && recordDate.equals(LocalDate.now())) {
-            if (!recordDate.equals(user.getLastRecordDate())) {
-                LocalDate yesterday = recordDate.minusDays(1);
-                if (yesterday.equals(user.getLastRecordDate())) {
-                    current = current + 1;
-                } else {
-                    current = 1;
-                }
-                increased = true;
-                user.setStreakDays(current);
-                user.setLastRecordDate(recordDate);
-                user.setUpdatedAt(LocalDateTime.now());
-                userMapper.updateById(user);
-            }
+        if (!LocalDate.now().equals(lastRecordDate)) {
+            current = 0;
+        } else {
+            current = dashboardMapper.selectStreakDays(userId);
+        }
+        boolean changed = current != current(user.getStreakDays())
+                || !Objects.equals(lastRecordDate, user.getLastRecordDate());
+        if (changed) {
+            user.setStreakDays(current);
+            user.setLastRecordDate(lastRecordDate);
+            user.setUpdatedAt(LocalDateTime.now());
+            userMapper.updateById(user);
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("streakDays", current);
-        result.put("increased", increased);
+        result.put("increased", current > current(user.getStreakDays()));
         return result;
+    }
+
+    private static int current(Integer value) {
+        return value == null ? 0 : value;
     }
 
     @Override

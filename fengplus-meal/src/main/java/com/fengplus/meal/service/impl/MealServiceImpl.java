@@ -205,21 +205,22 @@ public class MealServiceImpl implements MealService {
         mealItemMapper.delete(new QueryWrapper<MealItem>().eq("meal_id", mealId));
         mealImageMapper.delete(new QueryWrapper<MealImage>().eq("meal_id", mealId));
         mealMapper.deleteById(mealId);
-        Map<String, Object> user = userService.findAuthUser(userId);
-        int streakDays = user != null && user.get("streakDays") instanceof Number number
+        Map<String, Object> streakResult = userService.recalculateStreak(userId);
+        int streakDays = streakResult.get("streakDays") instanceof Number number
                 ? number.intValue() : 0;
         taskService.handleMealChange(userId, List.of(meal.getMealDate()), meal.getMealDate(), streakDays);
     }
 
     @Override
-    public Map<String, Object> estimate(Long userId, Long fileId) {
-        if (fileId == null) {
+    public Map<String, Object> estimate(Long userId, List<Long> fileIds) {
+        if (fileIds == null || fileIds.isEmpty()) {
             throw BusinessException.badRequest("请先上传图片");
         }
-        Map<String, Object> fileData = fileService.getOwnedFileForAi(userId, fileId);
-        Map<String, Object> result = aiEstimateService.estimate(userId, fileData);
-        result.put("fileId", fileId);
-        result.put("fileUrl", "/api/files/" + fileId);
+        List<Map<String, Object>> fileDataList = fileService.requireOwnedFiles(userId, fileIds);
+        Map<String, Object> result = aiEstimateService.estimate(userId, fileDataList);
+        Long primaryFileId = fileIds.get(0);
+        result.put("fileId", primaryFileId);
+        result.put("fileUrl", "/api/files/" + primaryFileId);
         return result;
     }
 
@@ -243,7 +244,7 @@ public class MealServiceImpl implements MealService {
 
     private Map<String, Object> afterMealSaved(Long userId, Long mealId, MealInput input,
                                                List<LocalDate> affectedDates) {
-        Map<String, Object> streakResult = userService.touchStreak(userId, input.mealDate());
+        Map<String, Object> streakResult = userService.recalculateStreak(userId);
         int streakDays = streakResult.get("streakDays") instanceof Number number
                 ? number.intValue() : 0;
         Map<String, Object> taskResult = taskService.handleMealChange(

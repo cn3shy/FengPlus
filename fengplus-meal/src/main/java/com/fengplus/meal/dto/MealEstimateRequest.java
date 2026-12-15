@@ -1,6 +1,8 @@
 package com.fengplus.meal.dto;
 
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotEmpty;
 
-public record MealEstimateRequest(@NotNull(message = "请先上传图片") Long fileId) {
+import java.util.List;
+
+public record MealEstimateRequest(@NotEmpty(message = "请先上传图片") List<Long> fileIds) {
 }

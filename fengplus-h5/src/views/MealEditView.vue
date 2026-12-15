@@ -334,7 +334,7 @@ async function runEstimate() {
   }
   estimating.value = true
   try {
-    const result = await estimateMeal(form.images[0].fileId)
+    const result = await estimateMeal(form.images.map((image) => image.fileId))
     form.items = (result.items || []).map((item) => ({
       name: item.name || '',
       portion: item.portion || '1份',

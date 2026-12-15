@@ -1,6 +1,7 @@
 package com.fengplus.meal.service;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 public interface MealService {
@@ -13,5 +14,5 @@ public interface MealService {
 
     void delete(Long userId, Long mealId);
 
-    Map<String, Object> estimate(Long userId, Long fileId);
+    Map<String, Object> estimate(Long userId, List<Long> fileIds);
 }

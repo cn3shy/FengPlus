@@ -109,6 +109,8 @@ const month = ref(today.slice(0, 7))
 const monthly = ref(null)
 const dayStats = ref({})
 const loadingDay = ref(false)
+let monthRequestId = 0
+let dayRequestId = 0
 const dayData = reactive({
   date: today,
   totalCalorie: 0,
@@ -145,8 +147,10 @@ const calendarCells = computed(() => {
 })
 
 async function loadMonth() {
+  const requestId = ++monthRequestId
   try {
     const data = await fetchMonthlyStats(month.value)
+    if (requestId !== monthRequestId) return
     monthly.value = data
     const map = {}
     for (const day of data.days || []) {
@@ -159,9 +163,11 @@ async function loadMonth() {
 }
 
 async function loadDay(date) {
+  const requestId = ++dayRequestId
   loadingDay.value = true
   try {
     const data = await fetchDayMeals(date)
+    if (requestId !== dayRequestId) return
     Object.assign(dayData, data)
   } catch (error) {
     showToast(error.message || '加载当天记录失败')

@@ -23,7 +23,8 @@ const route = useRoute()
 const authError = computed(() => (route.query.authError ? String(route.query.authError) : ''))
 
 function goLogin() {
-  window.location.href = '/api/auth/login?redirect=%2Fadmin%2F'
+  const target = typeof route.query.redirect === 'string' ? route.query.redirect : '/admin/'
+  window.location.href = `/api/auth/login?redirect=${encodeURIComponent(target)}`
 }
 </script>
 

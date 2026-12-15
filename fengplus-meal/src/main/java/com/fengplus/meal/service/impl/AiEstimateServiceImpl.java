@@ -52,16 +52,14 @@ public class AiEstimateServiceImpl implements AiEstimateService {
     }
 
     @Override
-    public Map<String, Object> estimate(Long userId, Map<String, Object> fileData) {
+    public Map<String, Object> estimate(Long userId, List<Map<String, Object>> fileDataList) {
         String model = properties.modelOrDefault();
         String apiKey = properties.apiKey();
         if (apiKey == null || apiKey.isBlank()) {
             recordUsage(userId, model, 0, 0, 0, false, "AI 服务未配置");
             throw BusinessException.badGateway("AI 服务未配置，请手动填写");
         }
-        byte[] data = (byte[]) fileData.get("data");
-        String contentType = String.valueOf(fileData.get("contentType"));
-        if (data == null || data.length == 0) {
+        if (fileDataList == null || fileDataList.isEmpty()) {
             throw BusinessException.badRequest("图片内容为空");
         }
 
@@ -70,17 +68,23 @@ public class AiEstimateServiceImpl implements AiEstimateService {
         int totalTokens = 0;
         boolean usageRecorded = false;
         try {
-            String dataUrl = "data:" + contentType + ";base64,"
-                    + Base64.getEncoder().encodeToString(data);
-
             List<Map<String, Object>> content = new ArrayList<>();
             content.add(Map.of("type", "text", "text", USER_PROMPT));
-            Map<String, Object> imageUrl = new LinkedHashMap<>();
-            imageUrl.put("url", dataUrl);
-            Map<String, Object> imagePart = new LinkedHashMap<>();
-            imagePart.put("type", "image_url");
-            imagePart.put("image_url", imageUrl);
-            content.add(imagePart);
+            for (Map<String, Object> fileData : fileDataList) {
+                byte[] data = (byte[]) fileData.get("data");
+                if (data == null || data.length == 0) {
+                    throw BusinessException.badRequest("图片内容为空");
+                }
+                String contentType = String.valueOf(fileData.get("contentType"));
+                String dataUrl = "data:" + contentType + ";base64,"
+                        + Base64.getEncoder().encodeToString(data);
+                Map<String, Object> imageUrl = new LinkedHashMap<>();
+                imageUrl.put("url", dataUrl);
+                Map<String, Object> imagePart = new LinkedHashMap<>();
+                imagePart.put("type", "image_url");
+                imagePart.put("image_url", imageUrl);
+                content.add(imagePart);
+            }
 
             List<Map<String, Object>> messages = new ArrayList<>();
             messages.add(Map.of("role", "system", "content", SYSTEM_PROMPT));
@@ -113,6 +117,8 @@ public class AiEstimateServiceImpl implements AiEstimateService {
                 throw new IllegalStateException("AI response has no choices");
             }
             String text = first.path("message").path("content").asText("");
+            String promptText = "用户上传了 " + fileDataList.size() + " 张餐食图片。";
+            log.debug("AI estimate images={} {}", fileDataList.size(), promptText);
             Map<String, Object> parsed = parseEstimate(text);
 
             recordUsage(userId, model, promptTokens, completionTokens, totalTokens, true, null);

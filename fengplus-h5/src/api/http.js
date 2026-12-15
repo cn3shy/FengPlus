@@ -10,6 +10,9 @@ function handleUnauthorized(status) {
   if (status === 401) {
     window.dispatchEvent(new CustomEvent('fp:unauthorized'))
   }
+  if (status === 403) {
+    window.dispatchEvent(new CustomEvent('fp:forbidden'))
+}
 }
 
 export async function request(path, options = {}) {

@@ -16,6 +16,7 @@ import com.nimbusds.jwt.proc.DefaultJWTProcessor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -210,7 +211,7 @@ public class AuthServiceImpl implements AuthService {
                 throw new IllegalStateException("issuer mismatch");
             }
             String nonce = claimString(claims, "nonce");
-            if (nonce != null && expectedNonce != null && !expectedNonce.equals(nonce)) {
+            if (nonce == null || expectedNonce == null || !expectedNonce.equals(nonce)) {
                 throw new IllegalStateException("nonce mismatch");
             }
             if (claims.getExpirationTime() != null
@@ -255,6 +256,19 @@ public class AuthServiceImpl implements AuthService {
         String token = verifySignedToken(cookieValue);
         if (token != null) {
             redisTemplate.delete(SESSION_PREFIX + token);
+        }
+    }
+
+    @Override
+    public void clearUserSessions(Long userId) {
+        String pattern = SESSION_PREFIX + "*";
+        var keys = redisTemplate.scan(ScanOptions.scanOptions().match(pattern).count(500).build());
+        while (keys.hasNext()) {
+            String key = keys.next();
+            String value = redisTemplate.opsForValue().get(key);
+            if (userId != null && value != null && value.equals(String.valueOf(userId))) {
+                redisTemplate.delete(key);
+            }
         }
     }
 

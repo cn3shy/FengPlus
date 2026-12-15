@@ -91,7 +91,7 @@ public class MealController {
     @PostMapping("/estimate")
     public ApiResponse<EstimateResponse> estimate(@Valid @RequestBody MealEstimateRequest request) {
         Long userId = AuthContext.requireUserId();
-        Map<String, Object> data = mealService.estimate(userId, request.fileId());
+        Map<String, Object> data = mealService.estimate(userId, request.fileIds());
         List<MealItemView> items = new ArrayList<>();
         if (data.get("items") instanceof List<?> list) {
             for (Object raw : list) {
