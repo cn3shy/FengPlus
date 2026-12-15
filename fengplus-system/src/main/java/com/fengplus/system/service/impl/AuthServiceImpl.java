@@ -357,18 +357,24 @@ public class AuthServiceImpl implements AuthService {
         String accessToken = tokenResponse.hasNonNull("access_token")
                 ? tokenResponse.get("access_token").asText() : "";
         if (userInfoEndpoint.isBlank() || accessToken.isBlank()) {
-            return null;
+            throw BusinessException.badGateway("登录服务配置不完整：缺少 userinfo 端点");
         }
         try {
-            return restClient.get()
+            JsonNode userInfo = restClient.get()
                     .uri(userInfoEndpoint)
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                     .accept(MediaType.APPLICATION_JSON)
                     .retrieve()
                     .body(JsonNode.class);
+            if (userInfo == null || jsonString(userInfo, "sub") == null) {
+                throw BusinessException.badGateway("ShyID 用户资料返回异常");
+            }
+            return userInfo;
+        } catch (BusinessException exception) {
+            throw exception;
         } catch (Exception exception) {
-            log.debug("ShyID userinfo fetch skipped: {}", exception.getMessage());
-            return null;
+            log.warn("ShyID userinfo fetch failed: {}", exception.getMessage());
+            throw BusinessException.badGateway("获取 ShyID 用户资料失败，请稍后再试");
         }
     }
 
