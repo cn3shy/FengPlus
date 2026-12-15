@@ -3,7 +3,6 @@ package com.fengplus.system.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.fengplus.common.exception.BusinessException;
 import com.fengplus.system.config.FengPlusProperties;
-import com.fengplus.system.service.AuthService;
 import com.fengplus.system.entity.User;
 import com.fengplus.system.mapper.DashboardMapper;
 import com.fengplus.system.mapper.UserDataMapper;
@@ -29,16 +28,13 @@ public class UserServiceImpl implements UserService {
     private final UserDataMapper userDataMapper;
     private final DashboardMapper dashboardMapper;
     private final FengPlusProperties properties;
-    private final AuthService authService;
 
     public UserServiceImpl(UserMapper userMapper, UserDataMapper userDataMapper,
-                           DashboardMapper dashboardMapper, FengPlusProperties properties,
-                           AuthService authService) {
+                           DashboardMapper dashboardMapper, FengPlusProperties properties) {
         this.userMapper = userMapper;
         this.userDataMapper = userDataMapper;
         this.dashboardMapper = dashboardMapper;
         this.properties = properties;
-        this.authService = authService;
     }
 
     @Override
@@ -171,7 +167,6 @@ public class UserServiceImpl implements UserService {
         userDataMapper.deleteAiUsageByUser(userId);
         userDataMapper.deleteFilesByUser(userId);
         userMapper.deleteById(userId);
-        authService.clearUserSessions(userId);
     }
 
     @Override

@@ -7,6 +7,7 @@ import com.fengplus.system.dto.AdminUserPageResponse;
 import com.fengplus.system.dto.DashboardResponse;
 import com.fengplus.system.dto.UpdateAdminRequest;
 import com.fengplus.system.dto.UpdateStatusRequest;
+import com.fengplus.system.service.AuthService;
 import com.fengplus.system.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -29,9 +30,11 @@ import java.util.Map;
 public class AdminUserController {
 
     private final UserService userService;
+    private final AuthService authService;
 
-    public AdminUserController(UserService userService) {
+    public AdminUserController(UserService userService, AuthService authService) {
         this.userService = userService;
+        this.authService = authService;
     }
 
     @GetMapping("/dashboard")
@@ -95,6 +98,7 @@ public class AdminUserController {
     @DeleteMapping("/users/{id}")
     public ApiResponse<Void> deleteUser(@PathVariable Long id) {
         userService.deleteUser(AuthContext.requireUserId(), id);
+        authService.clearUserSessions(id);
         return ApiResponse.ok();
     }
 
