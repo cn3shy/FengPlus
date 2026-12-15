@@ -1,0 +1,19 @@
+fengplus-system/src/main/java/com/fengplus/system/service/impl/AuthServiceImpl.java
+  s_2167726d5832c8::t_23c54c2d892e65 89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a4896f2460996a66c7e1df3002fbe1b5395c6ed3",
+  "prompts": {},
+  "sessions": {
+    "s_2167726d5832c8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a278e5-1197-7070-9b46-9cdcc2430f6b",
+        "model": "glmself/glm-5.3-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
