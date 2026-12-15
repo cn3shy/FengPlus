@@ -1,0 +1,21 @@
+fengplus-system/src/main/java/com/fengplus/system/controller/AdminUserController.java
+  s_8c8ba222bad9fc::t_e2014863044cac 10,33,35,37,101
+fengplus-system/src/main/java/com/fengplus/system/service/impl/UserServiceImpl.java
+  s_8c8ba222bad9fc::t_e2014863044cac 33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c6a165045e1535b395852a85acc6e656124ae459",
+  "prompts": {},
+  "sessions": {
+    "s_8c8ba222bad9fc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27405-1cd8-7f40-8433-3997b8c9d589",
+        "model": "deepseek-pansofthk/deepseek-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
