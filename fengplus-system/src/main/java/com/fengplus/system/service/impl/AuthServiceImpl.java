@@ -188,6 +188,10 @@ public class AuthServiceImpl implements AuthService {
 
     private static String appRoles(JWTClaimsSet claims, JsonNode userInfo) {
         java.util.LinkedHashSet<String> roles = new java.util.LinkedHashSet<>();
+        Object role = claims.getClaim("role");
+        if (role != null && !String.valueOf(role).isBlank()) {
+            roles.add(String.valueOf(role).trim().toUpperCase());
+        }
         Object claim = claims.getClaim("app_roles");
         if (claim instanceof java.util.List<?> values) {
             for (Object value : values) {
@@ -195,6 +199,10 @@ public class AuthServiceImpl implements AuthService {
                     roles.add(String.valueOf(value).trim().toUpperCase());
                 }
             }
+        }
+        String textRole = userInfo.path("role").asText("");
+        if (!textRole.isBlank()) {
+            roles.add(textRole.trim().toUpperCase());
         }
         JsonNode node = userInfo.path("app_roles");
         if (node.isArray()) {
@@ -205,7 +213,6 @@ public class AuthServiceImpl implements AuthService {
         }
         return roles.isEmpty() ? "USER" : String.join(",", roles);
     }
-
     private static String sanitizeRedirect(String redirectPath) {
         if (redirectPath == null || redirectPath.isBlank()) {
             return "";
