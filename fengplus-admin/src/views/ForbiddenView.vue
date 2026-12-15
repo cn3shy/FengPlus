@@ -5,7 +5,7 @@
       <h1>无权限访问管理端</h1>
       <p>
         当前登录账号<strong>{{ authState.user?.nickname || '' }}</strong>不是管理员。
-        如需管理权限，请联系管理员在用户管理中将你的账号设为管理员。
+        如需管理权限，请在 ShyID 成员管理中为当前应用授予 Admin 或 Owner 身份。
       </p>
       <div class="actions">
         <el-button type="primary" @click="goHome">返回用户端</el-button>

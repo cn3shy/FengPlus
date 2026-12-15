@@ -6,6 +6,7 @@ public record MeResponse(
         String nickname,
         String avatarUrl,
         String email,
+        java.util.List<String> roles,
         boolean isAdmin,
         String status,
         Integer streakDays

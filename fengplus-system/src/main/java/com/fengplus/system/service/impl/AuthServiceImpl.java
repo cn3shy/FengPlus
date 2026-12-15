@@ -86,7 +86,7 @@ public class AuthServiceImpl implements AuthService {
                 .queryParam("response_type", "code")
                 .queryParam("client_id", shyIdProperties.clientId())
                 .queryParam("redirect_uri", fpProperties.callbackUrl())
-                .queryParam("scope", "openid profile")
+                .queryParam("scope", "openid profile:nickname profile:avatar email app_roles")
                 .queryParam("state", state)
                 .queryParam("nonce", nonce)
                 .queryParam("code_challenge", codeChallenge)
@@ -180,9 +180,30 @@ public class AuthServiceImpl implements AuthService {
         String username = firstNonBlank(preferredUsername, name, sub);
         String nickname = firstNonBlank(name, preferredUsername, "用户");
         Map<String, Object> user = new LinkedHashMap<>(
-                userService.loginOrCreateUser(sub, username, nickname, picture, email));
+                userService.loginOrCreateUser(sub, username, nickname, picture, email,
+                        appRoles(claims, userInfo)));
         user.put("redirect", redirectPath);
         return user;
+    }
+
+    private static String appRoles(JWTClaimsSet claims, JsonNode userInfo) {
+        java.util.LinkedHashSet<String> roles = new java.util.LinkedHashSet<>();
+        Object claim = claims.getClaim("app_roles");
+        if (claim instanceof java.util.List<?> values) {
+            for (Object value : values) {
+                if (value != null && !String.valueOf(value).isBlank()) {
+                    roles.add(String.valueOf(value).trim().toUpperCase());
+                }
+            }
+        }
+        JsonNode node = userInfo.path("app_roles");
+        if (node.isArray()) {
+            node.forEach(item -> {
+                String value = item.asText("").trim().toUpperCase();
+                if (!value.isBlank()) roles.add(value);
+            });
+        }
+        return roles.isEmpty() ? "USER" : String.join(",", roles);
     }
 
     private static String sanitizeRedirect(String redirectPath) {

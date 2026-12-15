@@ -5,7 +5,6 @@ import com.fengplus.common.auth.AuthContext;
 import com.fengplus.system.dto.AdminUserItem;
 import com.fengplus.system.dto.AdminUserPageResponse;
 import com.fengplus.system.dto.DashboardResponse;
-import com.fengplus.system.dto.UpdateAdminRequest;
 import com.fengplus.system.dto.UpdateStatusRequest;
 import com.fengplus.system.service.AuthService;
 import com.fengplus.system.service.UserService;
@@ -65,6 +64,7 @@ public class AdminUserController {
                     stringValue(raw.get("nickname")),
                     stringValue(raw.get("avatarUrl")),
                     stringValue(raw.get("email")),
+                    toRoles(raw.get("roles")),
                     Boolean.TRUE.equals(raw.get("isAdmin")),
                     stringValue(raw.get("status")),
                     intValue(raw.get("streakDays")),
@@ -88,13 +88,6 @@ public class AdminUserController {
         return ApiResponse.ok();
     }
 
-    @PutMapping("/users/{id}/admin")
-    public ApiResponse<Void> updateAdmin(@PathVariable Long id,
-                                         @Valid @RequestBody UpdateAdminRequest request) {
-        userService.updateAdmin(AuthContext.requireUserId(), id, Boolean.TRUE.equals(request.isAdmin()));
-        return ApiResponse.ok();
-    }
-
     @DeleteMapping("/users/{id}")
     public ApiResponse<Void> deleteUser(@PathVariable Long id) {
         userService.deleteUser(AuthContext.requireUserId(), id);
@@ -105,6 +98,12 @@ public class AdminUserController {
     @SuppressWarnings("unchecked")
     private static List<Map<String, Object>> castList(Object value) {
         return value instanceof List<?> list ? (List<Map<String, Object>>) list : List.of();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> toRoles(Object value) {
+        if (!(value instanceof List<?> list)) return List.of("USER");
+        return list.stream().map(String::valueOf).toList();
     }
 
     private static long longValue(Object value) {

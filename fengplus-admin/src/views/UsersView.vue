@@ -3,7 +3,7 @@
     <div class="page-heading">
       <div>
         <h1>用户管理</h1>
-        <p>查询用户、调整小蜜蜂余额、设置管理员或禁用账号。</p>
+        <p>查询用户、调整小蜜蜂余额或禁用账号；管理员身份由 ShyID 成员管理。</p>
       </div>
     </div>
 
@@ -50,10 +50,14 @@
               </span>
             </template>
           </el-table-column>
-          <el-table-column label="管理员" width="96">
+          <el-table-column label="ShyID 身份" width="140">
             <template #default="{ row }">
-              <span v-if="row.isAdmin" class="tag-soft">管理员</span>
-              <span v-else class="tag-soft tag-muted">普通用户</span>
+              <span
+                v-for="role in (row.roles?.length ? row.roles : ['USER'])"
+                :key="role"
+                class="tag-soft"
+                style="margin-right: 4px"
+              >{{ role }}</span>
             </template>
           </el-table-column>
           <el-table-column label="连续记录" width="96" align="center">
@@ -65,12 +69,9 @@
             </template>
           </el-table-column>
           <el-table-column prop="createdAt" label="注册时间" width="168" />
-          <el-table-column label="操作" width="340" fixed="right">
+          <el-table-column label="操作" width="270" fixed="right">
             <template #default="{ row }">
               <el-button link type="primary" size="small" @click="openAdjust(row)">调整小蜜蜂</el-button>
-              <el-button link type="warning" size="small" @click="toggleAdmin(row)">
-                {{ row.isAdmin ? '取消管理员' : '设为管理员' }}
-              </el-button>
               <el-button
                 link
                 :type="row.status === 'ACTIVE' ? 'danger' : 'success'"
@@ -134,7 +135,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { adjustPoints, deleteUser, fetchUsers, updateUserAdmin, updateUserStatus } from '@/api'
+import { adjustPoints, deleteUser, fetchUsers, updateUserStatus } from '@/api'
 import { authState, loadAuth } from '@/auth'
 
 const loading = ref(false)
@@ -205,31 +206,6 @@ async function submitAdjust() {
     ElMessage.error(error.message || '调整失败')
   } finally {
     adjusting.value = false
-  }
-}
-
-async function toggleAdmin(row) {
-  const next = !row.isAdmin
-  try {
-    await ElMessageBox.confirm(
-      next
-        ? `确定将「${row.nickname}」设为管理员吗？`
-        : `确定取消「${row.nickname}」的管理员身份吗？`,
-      next ? '设为管理员' : '取消管理员',
-      { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' },
-    )
-  } catch {
-    return
-  }
-  try {
-    await updateUserAdmin(row.id, next)
-    ElMessage.success(next ? '已设为管理员' : '已取消管理员')
-    await load()
-    if (authState.user && authState.user.id === row.id) {
-      await loadAuth(true)
-    }
-  } catch (error) {
-    ElMessage.error(error.message || '操作失败')
   }
 }
 

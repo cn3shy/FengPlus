@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.util.List;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -131,11 +132,18 @@ public class AuthController {
                 stringValue(user.get("nickname")),
                 stringValue(user.get("avatarUrl")),
                 stringValue(user.get("email")),
+                rolesValue(user.get("roles")),
                 Boolean.TRUE.equals(user.get("isAdmin")),
                 stringValue(user.get("status")),
                 intValue(user.get("streakDays"))
         );
         return ApiResponse.ok(response);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> rolesValue(Object value) {
+        if (!(value instanceof List<?> list)) return List.of("USER");
+        return list.stream().map(String::valueOf).toList();
     }
 
     private ResponseEntity<Void> redirectWithError(String message) {

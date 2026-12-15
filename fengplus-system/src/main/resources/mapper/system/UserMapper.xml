@@ -21,6 +21,7 @@
             u.nickname AS nickname,
             u.avatar_url AS avatarUrl,
             u.email AS email,
+            u.shyid_roles AS roles,
             u.is_admin AS isAdmin,
             u.status AS status,
             u.streak_days AS streakDays,

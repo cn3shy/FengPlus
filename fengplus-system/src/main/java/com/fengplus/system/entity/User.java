@@ -25,6 +25,8 @@ public class User {
 
     private String email;
 
+    private String shyidRoles;
+
     private Integer isAdmin;
 
     private String status;

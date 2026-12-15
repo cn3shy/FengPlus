@@ -6,7 +6,7 @@ import java.util.Map;
 public interface UserService {
 
     Map<String, Object> loginOrCreateUser(String sub, String username, String nickname,
-                                          String avatarUrl, String email);
+                                          String avatarUrl, String email, String shyidRoles);
 
     Map<String, Object> findAuthUser(Long userId);
 
@@ -14,7 +14,6 @@ public interface UserService {
 
     void updateStatus(Long operatorId, Long userId, String status);
 
-    void updateAdmin(Long operatorId, Long userId, boolean admin);
 
     void deleteUser(Long operatorId, Long userId);
 

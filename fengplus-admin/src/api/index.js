@@ -26,10 +26,6 @@ export function updateUserStatus(id, status) {
   return api.put(`/api/admin/users/${id}/status`, { status })
 }
 
-export function updateUserAdmin(id, isAdmin) {
-  return api.put(`/api/admin/users/${id}/admin`, { isAdmin })
-}
-
 export function deleteUser(id) {
   return api.del(`/api/admin/users/${id}`)
 }

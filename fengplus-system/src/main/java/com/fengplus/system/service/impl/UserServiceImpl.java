@@ -40,10 +40,10 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public Map<String, Object> loginOrCreateUser(String sub, String username, String nickname,
-                                                String avatarUrl, String email) {
+                                                String avatarUrl, String email, String shyidRoles) {
         User user = userMapper.selectOne(new QueryWrapper<User>().eq("shyid_sub", sub));
         LocalDateTime now = LocalDateTime.now();
-        String initAdmin = properties.initAdminUsername();
+        String roles = shyidRoles == null ? "USER" : shyidRoles;
         if (user == null) {
             user = new User();
             user.setShyidSub(sub);
@@ -51,7 +51,8 @@ public class UserServiceImpl implements UserService {
             user.setNickname(nickname);
             user.setAvatarUrl(avatarUrl);
             user.setEmail(email);
-            user.setIsAdmin(matchesAdmin(username, initAdmin) ? 1 : 0);
+            user.setShyidRoles(roles);
+            user.setIsAdmin(isAdmin(roles) ? 1 : 0);
             user.setStatus("ACTIVE");
             user.setStreakDays(0);
             user.setCreatedAt(now);
@@ -65,6 +66,8 @@ public class UserServiceImpl implements UserService {
             user.setNickname(nickname);
             user.setAvatarUrl(avatarUrl);
             user.setEmail(email);
+            user.setShyidRoles(roles);
+            user.setIsAdmin(isAdmin(roles) ? 1 : 0);
             user.setUpdatedAt(now);
             userMapper.updateById(user);
         }
@@ -92,7 +95,8 @@ public class UserServiceImpl implements UserService {
             item.put("nickname", row.get("nickname"));
             item.put("avatarUrl", row.get("avatarUrl"));
             item.put("email", row.get("email"));
-            item.put("isAdmin", toBool(row.get("isAdmin")));
+            item.put("roles", toRoleList(row.get("roles")));
+            item.put("isAdmin", isAdmin(String.valueOf(row.get("roles"))));
             item.put("status", row.get("status"));
             item.put("streakDays", toInt(row.get("streakDays")));
             item.put("balance", toInt(row.get("balance")));
@@ -118,26 +122,6 @@ public class UserServiceImpl implements UserService {
             throw BusinessException.badRequest("不能禁用当前登录账号");
         }
         user.setStatus(status);
-        user.setUpdatedAt(LocalDateTime.now());
-        userMapper.updateById(user);
-    }
-
-    @Override
-    @Transactional
-    public void updateAdmin(Long operatorId, Long userId, boolean admin) {
-        if (operatorId != null && operatorId.equals(userId)) {
-            throw BusinessException.badRequest("不能修改自己的管理员身份");
-        }
-        User user = requireUser(userId);
-        if (!admin && Integer.valueOf(1).equals(user.getIsAdmin())) {
-            Long otherAdmins = userMapper.selectCount(new QueryWrapper<User>()
-                    .eq("is_admin", 1)
-                    .ne("id", userId));
-            if (otherAdmins == null || otherAdmins == 0) {
-                throw BusinessException.conflict("至少保留一名管理员");
-            }
-        }
-        user.setIsAdmin(admin ? 1 : 0);
         user.setUpdatedAt(LocalDateTime.now());
         userMapper.updateById(user);
     }
@@ -228,15 +212,29 @@ public class UserServiceImpl implements UserService {
         result.put("nickname", user.getNickname());
         result.put("avatarUrl", user.getAvatarUrl());
         result.put("email", user.getEmail());
-        result.put("isAdmin", Integer.valueOf(1).equals(user.getIsAdmin()));
+        result.put("roles", toRoleList(user.getShyidRoles()));
+        result.put("isAdmin", isAdmin(user.getShyidRoles()));
         result.put("status", user.getStatus());
         result.put("streakDays", user.getStreakDays() == null ? 0 : user.getStreakDays());
         return result;
     }
 
-    private static boolean matchesAdmin(String username, String initAdmin) {
-        return initAdmin != null && !initAdmin.isBlank()
-                && username != null && initAdmin.trim().equalsIgnoreCase(username.trim());
+    private static boolean isAdmin(String roles) {
+        if (roles == null || roles.isBlank()) return false;
+        for (String role : roles.split(",")) {
+            String value = role.trim().toUpperCase();
+            if ("OWNER".equals(value) || "ADMIN".equals(value)) return true;
+        }
+        return false;
+    }
+
+    private static List<String> toRoleList(Object roles) {
+        String value = String.valueOf(roles);
+        if (roles == null || value.isBlank() || "null".equals(value)) return List.of("USER");
+        return java.util.Arrays.stream(value.split(","))
+                .map(String::trim)
+                .filter(item -> !item.isEmpty())
+                .toList();
     }
 
     private static long toLong(Object value) {
