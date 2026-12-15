@@ -55,6 +55,10 @@ export function fetchPointsLogs(page = 1, size = 20) {
   return api.get(`/api/points/logs?page=${page}&size=${size}`)
 }
 
+export function fetchLeaderboard() {
+  return api.get('/api/points/leaderboard')
+}
+
 export function fetchGoods() {
   return api.get('/api/goods')
 }

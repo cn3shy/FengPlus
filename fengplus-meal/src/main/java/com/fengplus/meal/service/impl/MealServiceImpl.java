@@ -216,7 +216,13 @@ public class MealServiceImpl implements MealService {
         if (fileIds == null || fileIds.isEmpty()) {
             throw BusinessException.badRequest("请先上传图片");
         }
-        List<Map<String, Object>> fileDataList = fileService.requireOwnedFiles(userId, fileIds);
+        List<Map<String, Object>> fileDataList = new ArrayList<>();
+        for (Long fileId : fileIds) {
+            if (fileId == null) {
+                throw BusinessException.badRequest("图片编号不正确");
+            }
+            fileDataList.add(fileService.getOwnedFileForAi(userId, fileId));
+        }
         Map<String, Object> result = aiEstimateService.estimate(userId, fileDataList);
         Long primaryFileId = fileIds.get(0);
         result.put("fileId", primaryFileId);

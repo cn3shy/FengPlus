@@ -54,6 +54,11 @@ const routes = [
     name: 'points',
     component: () => import('@/views/PointsLogsView.vue'),
   },
+  {
+    path: '/leaderboard',
+    name: 'leaderboard',
+    component: () => import('@/views/LeaderboardView.vue'),
+  },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

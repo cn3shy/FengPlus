@@ -2,18 +2,20 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.fengplus.task.mapper.TaskFactMapper">
 
-    <select id="selectMealTypesByDate" resultType="java.lang.String">
-        SELECT DISTINCT meal_type
+    <select id="selectMealFactsByUser" resultType="java.util.LinkedHashMap">
+        SELECT
+            DATE_FORMAT(meal_date, '%Y-%m-%d') AS mealDate,
+            meal_type AS mealType,
+            total_cost AS totalCost,
+            DATE_FORMAT(created_at, '%Y-%m-%d') AS recordedDate
         FROM fp_meal
         WHERE user_id = #{userId}
-          AND meal_date = #{date}
+        ORDER BY meal_date, id
     </select>
 
-    <select id="selectDistinctMealFactsByUser" resultType="java.util.LinkedHashMap">
-        SELECT DISTINCT
-            DATE_FORMAT(meal_date, '%Y-%m-%d') AS mealDate,
-            meal_type AS mealType
+    <select id="selectUserIdsWithFactsBefore" resultType="long">
+        SELECT DISTINCT user_id
         FROM fp_meal
-        WHERE user_id = #{userId}
+        WHERE meal_date &lt; #{date}
     </select>
 </mapper>

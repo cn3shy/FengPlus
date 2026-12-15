@@ -9,12 +9,16 @@ public record TaskItem(
         String triggerType,
         String mealType,
         Map<String, String> mealRules,
+        Map<String, Object> ruleConfig,
+        String settlementMode,
+        boolean allowBackfill,
         Integer targetValue,
         Integer reward,
         String repeatType,
         String status,
         Integer sortNo,
         boolean completedToday,
+        boolean pendingSettlement,
         int todayCount,
         long totalCompleted,
         int streakDays,
@@ -29,12 +33,16 @@ public record TaskItem(
                 stringValue(map.get("triggerType")),
                 stringValue(map.get("mealType")),
                 stringMap(map.get("mealRules")),
+                objectMap(map.get("ruleConfig")),
+                stringValue(map.get("settlementMode")),
+                Boolean.TRUE.equals(map.get("allowBackfill")),
                 intValue(map.get("targetValue")),
                 intValue(map.get("reward")),
                 stringValue(map.get("repeatType")),
                 stringValue(map.get("status")),
                 intValue(map.get("sortNo")),
                 Boolean.TRUE.equals(map.get("completedToday")),
+                Boolean.TRUE.equals(map.get("pendingSettlement")),
                 intValue(map.get("todayCount")),
                 longValueOrZero(map.get("totalCompleted")),
                 intValue(map.get("streakDays")),
@@ -52,6 +60,18 @@ public record TaskItem(
                 }
                 result.put(String.valueOf(entry.getKey()),
                         entry.getValue() == null ? null : String.valueOf(entry.getValue()));
+            }
+        }
+        return result;
+    }
+
+    private static Map<String, Object> objectMap(Object value) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        if (value instanceof Map<?, ?> map) {
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                if (entry.getKey() != null) {
+                    result.put(String.valueOf(entry.getKey()), entry.getValue());
+                }
             }
         }
         return result;

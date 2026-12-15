@@ -18,7 +18,12 @@
           <p class="streak-value">{{ streakDays }} <small>天</small></p>
         </div>
       </div>
-      <p class="streak-tip">每天记录一餐，连续天数会自动累计哦</p>
+      <div class="streak-foot">
+        <p class="streak-tip">每天记录一餐，连续天数会自动累计哦</p>
+        <router-link to="/leaderboard" class="leaderboard-entry">
+          <span>🏆</span> 排行榜
+        </router-link>
+      </div>
     </section>
 
     <div class="section-title-row">
@@ -42,6 +47,7 @@
             <div class="task-title-row">
               <h3>{{ task.name }}</h3>
               <span v-if="task.completedToday" class="done-tag">今日已完成</span>
+              <span v-else-if="task.pendingSettlement" class="pending-tag">待结算</span>
             </div>
             <p class="task-desc">{{ describeTask(task) }}</p>
           </div>
@@ -59,7 +65,11 @@
 
         <div class="task-foot">
           <span class="reward-chip">🐝 +{{ task.reward }} 小蜜蜂</span>
-          <span class="repeat-text">{{ repeatLabel(task.repeatType) }}</span>
+          <div class="task-meta">
+            <span v-if="task.settlementMode === 'DAILY_SETTLEMENT'" class="settlement-chip">次日结算</span>
+            <span v-if="task.allowBackfill === false" class="backfill-chip">补录不计奖</span>
+            <span class="repeat-text">{{ repeatLabel(task.repeatType) }}</span>
+          </div>
         </div>
       </article>
     </template>
@@ -85,6 +95,7 @@ const triggerIcons = {
   RECORD_MEAL: '🍽️',
   THREE_MEALS: '🥢',
   MEAL_COMBO: '🍱',
+  DAILY_PLAN: '🎯',
   STREAK_DAYS: '🔥',
 }
 
@@ -119,10 +130,25 @@ function describeTask(task) {
   if (task.triggerType === 'MEAL_COMBO') {
     return describeMealCombo(task.mealRules)
   }
+  if (task.triggerType === 'DAILY_PLAN') {
+    return `${describeMealCombo(task.mealRules)}；${describeBudget(task.ruleConfig)}`
+  }
   if (task.triggerType === 'STREAK_DAYS') {
     return `连续记录达到 ${task.targetValue} 天`
   }
   return ''
+}
+
+function describeBudget(config) {
+  const budget = Number(config?.dailyLimit)
+  const amount = Number(config?.remainingAmount)
+  if (!Number.isFinite(budget) || !Number.isFinite(amount)) return '每日预算'
+  const operation = {
+    GTE: '至少剩余',
+    EQ: '正好剩余',
+    LTE: '至多剩余',
+  }[config.remainingOperator] || '剩余'
+  return `预算 ${budget.toFixed(2)} 元，${operation} ${amount.toFixed(2)} 元`
 }
 
 function describeMealCombo(ruleMap) {
@@ -239,6 +265,26 @@ onMounted(load)
   color: #6d502d;
 }
 
+.streak-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.leaderboard-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.58);
+  color: #5d3f1b;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
 .task-count {
   font-size: 12px;
 }
@@ -274,6 +320,7 @@ onMounted(load)
 .icon-record_meal { background: #fff0cf; }
 .icon-three_meals { background: #ffe5cc; }
 .icon-meal_combo { background: #fff3d6; }
+.icon-daily_plan { background: #fff0ca; }
 .icon-streak_days { background: #ffe9d0; }
 
 .task-main {
@@ -299,6 +346,16 @@ onMounted(load)
   border-radius: 999px;
   background: var(--green-soft);
   color: var(--green);
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.pending-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue);
   font-size: 11px;
   font-weight: 750;
   white-space: nowrap;
@@ -361,6 +418,33 @@ onMounted(load)
 .repeat-text {
   font-size: 11.5px;
   color: var(--muted);
+}
+
+.task-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.settlement-chip,
+.backfill-chip {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.settlement-chip {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.backfill-chip {
+  background: var(--rose-soft);
+  color: var(--rose);
 }
 
 .loading-text {

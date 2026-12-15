@@ -124,6 +124,13 @@ public class AiEstimateServiceImpl implements AiEstimateService {
             recordUsage(userId, model, promptTokens, completionTokens, totalTokens, true, null);
             usageRecorded = true;
             return parsed;
+        } catch (BusinessException exception) {
+            if (!usageRecorded) {
+                recordUsage(userId, model, promptTokens, completionTokens, totalTokens, false,
+                        truncate(exception.getMessage(), 500));
+            }
+            log.warn("AI estimate rejected userId={} error={}", userId, exception.getMessage());
+            throw exception;
         } catch (Exception exception) {
             if (!usageRecorded) {
                 recordUsage(userId, model, promptTokens, completionTokens, totalTokens, false,

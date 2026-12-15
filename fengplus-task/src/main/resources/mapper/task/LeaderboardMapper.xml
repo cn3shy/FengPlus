@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fengplus.task.mapper.LeaderboardMapper">
+
+    <sql id="rankedUsers">
+        WITH ranked AS (
+            SELECT
+                u.id AS user_id,
+                CASE
+                    WHEN TRIM(COALESCE(u.nickname, '')) &lt;&gt; '' THEN u.nickname
+                    WHEN TRIM(COALESCE(u.username, '')) &lt;&gt; '' THEN u.username
+                    ELSE CONCAT('用户', u.id)
+                END AS nickname,
+                COALESCE(u.avatar_url, '') AS avatar_url,
+                COALESCE(p.balance, 0) AS balance,
+                ROW_NUMBER() OVER (
+                    ORDER BY COALESCE(p.balance, 0) DESC, u.id ASC
+                ) AS row_no,
+                DENSE_RANK() OVER (
+                    ORDER BY COALESCE(p.balance, 0) DESC
+                ) AS rank_no
+            FROM fp_user u
+            LEFT JOIN fp_points_account p ON p.user_id = u.id
+            WHERE u.is_admin = 0
+              AND u.status = 'ACTIVE'
+        )
+    </sql>
+
+    <select id="selectTopEntries" resultType="java.util.LinkedHashMap">
+        <include refid="rankedUsers"/>
+        SELECT
+            user_id AS userId,
+            nickname,
+            avatar_url AS avatarUrl,
+            balance,
+            row_no AS rowNo,
+            rank_no AS rankNo
+        FROM ranked
+        WHERE row_no &lt;= #{limit}
+        ORDER BY row_no
+    </select>
+
+    <select id="selectUserRank" resultType="java.util.LinkedHashMap">
+        <include refid="rankedUsers"/>
+        SELECT
+            user_id AS userId,
+            nickname,
+            avatar_url AS avatarUrl,
+            balance,
+            row_no AS rowNo,
+            rank_no AS rankNo
+        FROM ranked
+        WHERE user_id = #{userId}
+    </select>
+
+    <select id="countOrdinaryUsers" resultType="long">
+        SELECT COUNT(*)
+        FROM fp_user
+        WHERE is_admin = 0
+          AND status = 'ACTIVE'
+    </select>
+</mapper>

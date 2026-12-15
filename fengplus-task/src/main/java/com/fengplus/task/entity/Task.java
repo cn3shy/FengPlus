@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
@@ -21,6 +22,14 @@ public class Task {
     private String mealType;
 
     private String mealRule;
+
+    private String ruleConfig;
+
+    private String settlementMode;
+
+    private LocalDate settlementStartDate;
+
+    private Boolean allowBackfill;
 
     private Integer targetValue;
 

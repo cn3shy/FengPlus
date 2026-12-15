@@ -63,6 +63,9 @@ public class AdminTaskController {
         map.put("triggerType", request.triggerType());
         map.put("mealType", request.mealType());
         map.put("mealRules", request.mealRules());
+        map.put("ruleConfig", request.ruleConfig());
+        map.put("settlementMode", request.settlementMode());
+        map.put("allowBackfill", request.allowBackfill());
         map.put("targetValue", request.targetValue());
         map.put("reward", request.reward());
         map.put("repeatType", request.repeatType());
