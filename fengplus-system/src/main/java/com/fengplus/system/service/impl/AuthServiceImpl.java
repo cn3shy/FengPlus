@@ -74,8 +74,13 @@ public class AuthServiceImpl implements AuthService {
         String nonce = randomToken(24);
         String safeRedirect = sanitizeRedirect(redirectPath);
         String codeChallenge = base64Url(sha256(codeVerifier.getBytes(StandardCharsets.US_ASCII)));
-        redisTemplate.opsForValue().set(STATE_PREFIX + state,
-                codeVerifier + "|" + nonce + "|" + safeRedirect, STATE_TTL);
+        try {
+            redisTemplate.opsForValue().set(STATE_PREFIX + state,
+                    codeVerifier + "|" + nonce + "|" + safeRedirect, STATE_TTL);
+        } catch (Exception exception) {
+            log.warn("ShyID login state store failed", exception);
+            throw BusinessException.badGateway("登录服务暂时不可用，请稍后再试");
+        }
 
         JsonNode discoveryNode = discovery();
         String authorizationEndpoint = discoveryNode.path("authorization_endpoint").asText();
@@ -86,7 +91,7 @@ public class AuthServiceImpl implements AuthService {
                 .queryParam("response_type", "code")
                 .queryParam("client_id", shyIdProperties.clientId())
                 .queryParam("redirect_uri", fpProperties.callbackUrl())
-                .queryParam("scope", "openid profile:nickname profile:avatar email app_roles")
+                .queryParam("scope", "openid profile:nickname profile:avatar email")
                 .queryParam("state", state)
                 .queryParam("nonce", nonce)
                 .queryParam("code_challenge", codeChallenge)
@@ -181,38 +186,16 @@ public class AuthServiceImpl implements AuthService {
         String nickname = firstNonBlank(name, preferredUsername, "用户");
         Map<String, Object> user = new LinkedHashMap<>(
                 userService.loginOrCreateUser(sub, username, nickname, picture, email,
-                        appRoles(claims, userInfo)));
+                        shyidRole(claims, userInfo)));
         user.put("redirect", redirectPath);
         return user;
     }
 
-    private static String appRoles(JWTClaimsSet claims, JsonNode userInfo) {
-        java.util.LinkedHashSet<String> roles = new java.util.LinkedHashSet<>();
-        Object role = claims.getClaim("role");
-        if (role != null && !String.valueOf(role).isBlank()) {
-            roles.add(String.valueOf(role).trim().toUpperCase());
-        }
-        Object claim = claims.getClaim("app_roles");
-        if (claim instanceof java.util.List<?> values) {
-            for (Object value : values) {
-                if (value != null && !String.valueOf(value).isBlank()) {
-                    roles.add(String.valueOf(value).trim().toUpperCase());
-                }
-            }
-        }
-        String textRole = userInfo.path("role").asText("");
-        if (!textRole.isBlank()) {
-            roles.add(textRole.trim().toUpperCase());
-        }
-        JsonNode node = userInfo.path("app_roles");
-        if (node.isArray()) {
-            node.forEach(item -> {
-                String value = item.asText("").trim().toUpperCase();
-                if (!value.isBlank()) roles.add(value);
-            });
-        }
-        return roles.isEmpty() ? "USER" : String.join(",", roles);
+    private static String shyidRole(JWTClaimsSet claims, JsonNode userInfo) {
+        String role = firstNonBlank(claimString(claims, "role"), jsonString(userInfo, "role"));
+        return role == null ? "USER" : role.trim().toUpperCase();
     }
+
     private static String sanitizeRedirect(String redirectPath) {
         if (redirectPath == null || redirectPath.isBlank()) {
             return "";
