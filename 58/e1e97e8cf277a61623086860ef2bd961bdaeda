@@ -1,0 +1,24 @@
+fengplus-system/src/main/java/com/fengplus/system/service/impl/AuthServiceImpl.java
+  s_242306c1bf6475::t_06ff0f88d22904 77-83,94,195-196,198
+  s_242306c1bf6475::t_12f85d0681ff5c 189,194
+fengplus-h5/index.html
+  s_242306c1bf6475::t_f8185d747c562c 5
+fengplus-admin/index.html
+  s_242306c1bf6475::t_f8185d747c562c 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "58e1e97e8cf277a61623086860ef2bd961bdaeda",
+  "prompts": {},
+  "sessions": {
+    "s_242306c1bf6475": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27c65-ab03-74c3-9d7d-8a5836de33e3",
+        "model": "deepseek-pansofthk/deepseek-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
