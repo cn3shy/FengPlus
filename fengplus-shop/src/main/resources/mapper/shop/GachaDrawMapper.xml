@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fengplus.shop.mapper.GachaDrawMapper">
+
+    <insert id="insertIgnore" useGeneratedKeys="true" keyProperty="id">
+        INSERT IGNORE INTO fp_gacha_draw (
+            user_id, request_id, goods_id, goods_name, goods_image_url,
+            goods_description, original_price, points_cost, draw_weight,
+            total_weight, probability_percent, order_id, created_at, updated_at
+        )
+        VALUES (
+            #{userId}, #{requestId}, #{goodsId}, #{goodsName}, #{goodsImageUrl},
+            #{goodsDescription}, #{originalPrice}, #{pointsCost}, #{drawWeight},
+            #{totalWeight}, #{probabilityPercent}, #{orderId}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <select id="selectByRequestForUpdate" resultType="com.fengplus.shop.entity.GachaDraw">
+        SELECT id, user_id, request_id, goods_id, goods_name, goods_image_url,
+               goods_description, original_price, points_cost, draw_weight,
+               total_weight, probability_percent, order_id, created_at, updated_at
+        FROM fp_gacha_draw
+        WHERE user_id = #{userId}
+          AND request_id = #{requestId}
+        FOR UPDATE
+    </select>
+</mapper>

@@ -22,6 +22,7 @@ const routes = [
       { path: 'users', name: 'users', component: () => import('@/views/UsersView.vue'), meta: { title: '用户管理' } },
       { path: 'tasks', name: 'tasks', component: () => import('@/views/TasksView.vue'), meta: { title: '任务管理' } },
       { path: 'goods', name: 'goods', component: () => import('@/views/GoodsView.vue'), meta: { title: '商品管理' } },
+      { path: 'gacha', name: 'gacha', component: () => import('@/views/GachaConfigView.vue'), meta: { title: '祈愿配置' } },
       { path: 'orders', name: 'orders', component: () => import('@/views/OrdersView.vue'), meta: { title: '兑换订单' } },
       { path: 'ai-usage', name: 'ai-usage', component: () => import('@/views/AiUsageView.vue'), meta: { title: '系统配置 · AI 用量' } },
     ],

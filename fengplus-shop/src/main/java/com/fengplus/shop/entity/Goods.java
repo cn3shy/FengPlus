@@ -24,6 +24,8 @@ public class Goods {
 
     private Integer stock;
 
+    private Integer drawWeight;
+
     private String status;
 
     private LocalDateTime createdAt;

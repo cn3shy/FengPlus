@@ -11,6 +11,8 @@ import java.util.Map;
 @Mapper
 public interface ExchangeOrderMapper extends BaseMapper<ExchangeOrder> {
 
+    ExchangeOrder selectByIdForUpdate(@Param("id") Long id);
+
     List<Map<String, Object>> selectUserOrders(@Param("userId") Long userId,
                                                @Param("offset") int offset,
                                                @Param("size") int size);

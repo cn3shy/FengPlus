@@ -61,6 +61,8 @@ public class ExchangeServiceImpl implements ExchangeService {
         order.setUserId(userId);
         order.setGoodsId(goodsId);
         order.setPointsCost(price);
+        order.setOriginalPointsCost(price);
+        order.setSource("EXCHANGE");
         order.setStatus("PENDING");
         order.setRemark(remark == null ? "" : truncate(remark.trim(), 255));
         order.setCreatedAt(now);
@@ -239,6 +241,9 @@ public class ExchangeServiceImpl implements ExchangeService {
         item.put("goodsName", goods == null ? "" : goods.getName());
         item.put("goodsImageUrl", goods == null ? "" : goods.getImageUrl());
         item.put("pointsCost", order.getPointsCost());
+        item.put("originalPointsCost", order.getOriginalPointsCost() == null
+                ? order.getPointsCost() : order.getOriginalPointsCost());
+        item.put("source", order.getSource() == null ? "EXCHANGE" : order.getSource());
         item.put("status", order.getStatus());
         item.put("remark", order.getRemark());
         item.put("createdAt", order.getCreatedAt() == null ? null : order.getCreatedAt().toString());
@@ -253,6 +258,8 @@ public class ExchangeServiceImpl implements ExchangeService {
         item.put("goodsName", row.get("goodsName"));
         item.put("goodsImageUrl", row.get("goodsImageUrl"));
         item.put("pointsCost", toInt(row.get("pointsCost")));
+        item.put("originalPointsCost", toInt(row.get("originalPointsCost")));
+        item.put("source", row.get("source") == null ? "EXCHANGE" : row.get("source"));
         item.put("status", row.get("status"));
         item.put("remark", row.get("remark"));
         item.put("createdAt", row.get("createdAt"));

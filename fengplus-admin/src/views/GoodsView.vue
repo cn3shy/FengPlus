@@ -3,7 +3,7 @@
     <div class="page-heading">
       <div>
         <h1>商品管理</h1>
-        <p>设置兑换商品、所需小蜜蜂数量、库存和上下架状态。</p>
+        <p>设置兑换商品、所需小蜜蜂数量、库存、上下架状态及祈愿中奖权重。</p>
       </div>
       <el-button type="primary" @click="openCreate">
         <el-icon><Plus /></el-icon>
@@ -28,6 +28,19 @@
           <el-table-column label="所需小蜜蜂" width="110" align="right">
             <template #default="{ row }">
               <strong class="price-num">🐝 {{ row.price }}</strong>
+            </template>
+          </el-table-column>
+          <el-table-column label="中奖权重" width="100" align="right">
+            <template #default="{ row }">
+              <span v-if="row.drawWeight === 0" class="tag-soft tag-muted">不参与</span>
+              <strong v-else class="weight-num">{{ row.drawWeight ?? 1 }}</strong>
+            </template>
+          </el-table-column>
+          <el-table-column label="当前概率" width="100" align="right">
+            <template #default="{ row }">
+              <span :class="isEligibleForGacha(row) ? 'probability-num' : 'muted-dash'">
+                {{ probabilityText(row) }}
+              </span>
             </template>
           </el-table-column>
           <el-table-column label="库存" width="110">
@@ -101,6 +114,10 @@
           <el-input-number v-model="form.price" :min="1" :max="1000000" />
           <span class="form-hint">兑换商品需要消耗的小蜜蜂数量</span>
         </el-form-item>
+        <el-form-item label="祈愿权重" prop="drawWeight">
+          <el-input-number v-model="form.drawWeight" :min="0" :max="1000000" />
+          <span class="form-hint">0 表示不参与祈愿，权重越高越容易抽中</span>
+        </el-form-item>
         <el-form-item label="库存" prop="stock">
           <el-input-number v-model="form.stock" :min="-1" :max="10000000" />
           <span class="form-hint">填写 -1 表示库存不限</span>
@@ -121,7 +138,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { createGoods, fetchGoods, updateGoods, uploadImage } from '@/api'
 
@@ -132,12 +149,19 @@ const items = ref([])
 const dialogVisible = ref(false)
 const editingId = ref(null)
 const formRef = ref(null)
+const eligibleWeightTotal = computed(() =>
+  items.value.reduce((total, item) => {
+    if (!isEligibleForGacha(item)) return total
+    return total + (Number(item.drawWeight) || 0)
+  }, 0),
+)
 
 const form = reactive({
   name: '',
   description: '',
   imageUrl: '',
   price: 10,
+  drawWeight: 1,
   stock: -1,
   status: 'ON_SHELF',
 })
@@ -145,12 +169,25 @@ const form = reactive({
 const rules = {
   name: [{ required: true, message: '请输入商品名称', trigger: 'blur' }],
   price: [{ required: true, message: '请输入所需小蜜蜂数量', trigger: 'blur' }],
+  drawWeight: [{ required: true, message: '请输入祈愿权重', trigger: 'blur' }],
   stock: [{ required: true, message: '请输入库存', trigger: 'blur' }],
 }
 
 function formatTime(value) {
   if (!value) return '-'
   return String(value).replace('T', ' ').slice(0, 16)
+}
+
+function isEligibleForGacha(item) {
+  const weight = Number(item?.drawWeight) || 0
+  const stock = Number(item?.stock)
+  return item?.status === 'ON_SHELF' && weight > 0 && (stock === -1 || stock > 0)
+}
+
+function probabilityText(row) {
+  if (!isEligibleForGacha(row) || !eligibleWeightTotal.value) return '-'
+  const probability = ((Number(row.drawWeight) || 0) / eligibleWeightTotal.value) * 100
+  return `${probability.toFixed(2).replace(/\.?0+$/, '')}%`
 }
 
 async function load() {
@@ -169,6 +206,7 @@ function resetForm() {
   form.description = ''
   form.imageUrl = ''
   form.price = 10
+  form.drawWeight = 1
   form.stock = -1
   form.status = 'ON_SHELF'
 }
@@ -185,6 +223,7 @@ function openEdit(row) {
   form.description = row.description || ''
   form.imageUrl = row.imageUrl || ''
   form.price = row.price
+  form.drawWeight = row.drawWeight ?? 1
   form.stock = row.stock
   form.status = row.status
   dialogVisible.value = true
@@ -226,6 +265,7 @@ async function submit() {
     description: (form.description || '').trim(),
     imageUrl: (form.imageUrl || '').trim(),
     price: form.price,
+    drawWeight: form.drawWeight,
     stock: form.stock,
     status: form.status,
   }
@@ -255,6 +295,22 @@ onMounted(load)
   color: var(--amber-dark);
   font-weight: 750;
   font-variant-numeric: tabular-nums;
+}
+
+.weight-num {
+  color: var(--ink-soft);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.probability-num {
+  color: var(--amber-dark);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.muted-dash {
+  color: var(--muted);
 }
 
 .stock-empty {

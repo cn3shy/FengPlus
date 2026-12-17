@@ -23,6 +23,15 @@
       </router-link>
     </section>
 
+    <GachaWish
+      :gacha="gacha"
+      :balance="balance"
+      :loading="gachaLoading"
+      :error="gachaError"
+      @drawn="handleGachaDrawn"
+      @refresh="loadGacha"
+    />
+
     <div class="section-title-row">
       <h2 class="section-title">在售好物</h2>
       <span class="muted goods-count">{{ goods.length }} 件商品</span>
@@ -71,11 +80,15 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { showConfirmDialog, showToast } from 'vant'
-import { createExchange, fetchBalance, fetchGoods } from '@/api'
+import GachaWish from '@/components/GachaWish.vue'
+import { createExchange, fetchBalance, fetchGacha, fetchGoods } from '@/api'
 
 const loading = ref(true)
+const gachaLoading = ref(true)
+const gachaError = ref('')
 const balance = ref(0)
 const goods = ref([])
+const gacha = ref(null)
 const redeemingId = ref(null)
 const broken = reactive({})
 
@@ -104,6 +117,7 @@ function buttonText(item) {
 
 async function load() {
   loading.value = true
+  const gachaTask = loadGacha()
   try {
     const [goodsData, balanceData] = await Promise.all([fetchGoods(), fetchBalance()])
     goods.value = goodsData || []
@@ -113,6 +127,35 @@ async function load() {
   } finally {
     loading.value = false
   }
+  await gachaTask
+}
+
+async function loadGacha() {
+  gachaLoading.value = true
+  gachaError.value = ''
+  try {
+    gacha.value = await fetchGacha()
+  } catch (error) {
+    gacha.value = null
+    gachaError.value = error.message || '祈愿信息加载失败'
+  } finally {
+    gachaLoading.value = false
+  }
+}
+
+async function refreshGoods() {
+  try {
+    goods.value = (await fetchGoods()) || []
+  } catch (error) {
+    showToast(error.message || '刷新商品失败')
+  }
+}
+
+async function handleGachaDrawn(result) {
+  if (typeof result?.balance === 'number') {
+    balance.value = result.balance
+  }
+  await Promise.all([refreshGoods(), loadGacha()])
 }
 
 async function redeem(item) {

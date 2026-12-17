@@ -9,6 +9,7 @@ public record GoodsItem(
         String imageUrl,
         Integer price,
         Integer stock,
+        Integer drawWeight,
         String status,
         String createdAt,
         String updatedAt
@@ -22,6 +23,7 @@ public record GoodsItem(
                 stringValue(map.get("imageUrl")),
                 intValue(map.get("price")),
                 intValue(map.get("stock")),
+                intValue(map.get("drawWeight")),
                 stringValue(map.get("status")),
                 stringValue(map.get("createdAt")),
                 stringValue(map.get("updatedAt"))

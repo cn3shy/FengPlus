@@ -20,9 +20,6 @@
       </div>
       <div class="streak-foot">
         <p class="streak-tip">每天记录一餐，连续天数会自动累计哦</p>
-        <router-link to="/leaderboard" class="leaderboard-entry">
-          <span>🏆</span> 排行榜
-        </router-link>
       </div>
     </section>
 
@@ -268,21 +265,7 @@ onMounted(load)
 .streak-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
-}
-
-.leaderboard-entry {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.58);
-  color: #5d3f1b;
-  font-size: 12px;
-  font-weight: 750;
-  white-space: nowrap;
 }
 
 .task-count {

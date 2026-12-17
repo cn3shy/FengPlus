@@ -34,5 +34,6 @@ data/
 .DS_Store
 Thumbs.db
 /deploy/
-/sql/
+/sql/*
+!/sql/20261217_shop_gacha.sql
 /migrations/

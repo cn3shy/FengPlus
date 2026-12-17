@@ -17,7 +17,10 @@
           </div>
           <div class="order-body">
             <div class="order-top">
-              <h3>{{ order.goodsName || '兑换商品' }}</h3>
+              <div class="order-title">
+                <h3>{{ order.goodsName || '兑换商品' }}</h3>
+                <span v-if="order.source === 'GACHA'" class="source-tag">✦ 祈愿获得</span>
+              </div>
               <span class="status-tag" :class="`status-${order.status.toLowerCase()}`">
                 {{ statusLabel(order.status) }}
               </span>
@@ -25,7 +28,12 @@
             <p class="order-no">订单号 {{ order.orderNo }}</p>
             <p v-if="order.remark" class="order-remark">备注：{{ order.remark }}</p>
             <div class="order-foot">
-              <span class="cost">🐝 {{ order.pointsCost }} 小蜜蜂</span>
+              <span class="cost-group">
+                <span class="cost">🐝 {{ order.pointsCost }} 小蜜蜂</span>
+                <span v-if="showOriginalCost(order)" class="original-cost">
+                  原价 {{ order.originalPointsCost }}
+                </span>
+              </span>
               <span class="time">{{ formatDateTimeShort(order.createdAt) }}</span>
             </div>
           </div>
@@ -71,6 +79,13 @@ const statusLabels = {
 
 function statusLabel(status) {
   return statusLabels[status] || status
+}
+
+function showOriginalCost(order) {
+  return (
+    order.source === 'GACHA' &&
+    Number(order.originalPointsCost) > Number(order.pointsCost)
+  )
 }
 
 async function load(reset = false) {
@@ -153,6 +168,14 @@ onMounted(() => load(true))
   gap: 8px;
 }
 
+.order-title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  gap: 6px;
+}
+
 .order-top h3 {
   margin: 0;
   font-size: 14.5px;
@@ -160,6 +183,16 @@ onMounted(() => load(true))
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.source-tag {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff0bd, #f8d77c);
+  color: #8b5b0d;
+  font-size: 9.5px;
+  font-weight: 800;
 }
 
 .status-tag {
@@ -209,6 +242,18 @@ onMounted(() => load(true))
 .cost {
   color: var(--amber-dark);
   font-weight: 750;
+}
+
+.cost-group {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.original-cost {
+  color: var(--muted);
+  font-size: 10px;
+  text-decoration: line-through;
 }
 
 .time {

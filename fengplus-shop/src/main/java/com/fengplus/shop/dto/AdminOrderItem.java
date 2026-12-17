@@ -12,6 +12,8 @@ public record AdminOrderItem(
         String goodsName,
         String goodsImageUrl,
         Integer pointsCost,
+        Integer originalPointsCost,
+        String source,
         String status,
         String remark,
         String createdAt
@@ -28,6 +30,8 @@ public record AdminOrderItem(
                 stringValue(map.get("goodsName")),
                 stringValue(map.get("goodsImageUrl")),
                 intValue(map.get("pointsCost")),
+                intValue(map.get("originalPointsCost")),
+                stringValue(map.get("source")),
                 stringValue(map.get("status")),
                 stringValue(map.get("remark")),
                 stringValue(map.get("createdAt"))

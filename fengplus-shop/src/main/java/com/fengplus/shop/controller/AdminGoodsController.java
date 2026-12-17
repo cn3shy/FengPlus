@@ -55,6 +55,7 @@ public class AdminGoodsController {
         map.put("imageUrl", request.imageUrl());
         map.put("price", request.price());
         map.put("stock", request.stock());
+        map.put("drawWeight", request.drawWeight());
         map.put("status", request.status());
         return map;
     }

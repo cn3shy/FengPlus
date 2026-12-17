@@ -62,6 +62,14 @@ export function updateGoods(id, data) {
   return api.put(`/api/admin/goods/${id}`, data)
 }
 
+export function fetchGachaConfig() {
+  return api.get('/api/admin/gacha/config')
+}
+
+export function updateGachaConfig(data) {
+  return api.put('/api/admin/gacha/config', data)
+}
+
 export function fetchOrders(params) {
   const query = new URLSearchParams()
   query.set('status', params.status || '')

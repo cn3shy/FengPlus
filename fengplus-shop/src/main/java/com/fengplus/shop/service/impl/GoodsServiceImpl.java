@@ -98,6 +98,15 @@ public class GoodsServiceImpl implements GoodsService {
         if (stock < -1) {
             throw BusinessException.badRequest("库存不能小于 -1");
         }
+        int drawWeight;
+        if (data.get("drawWeight") == null) {
+            drawWeight = goods.getDrawWeight() == null ? 1 : goods.getDrawWeight();
+        } else {
+            drawWeight = toInt(data.get("drawWeight"));
+        }
+        if (drawWeight < 0 || drawWeight > 1000000) {
+            throw BusinessException.badRequest("祈愿权重必须在 0 到 1000000 之间");
+        }
         String status = trimToNull(data.get("status"));
         if (status == null) {
             status = "ON_SHELF";
@@ -110,6 +119,7 @@ public class GoodsServiceImpl implements GoodsService {
         goods.setImageUrl(imageUrl);
         goods.setPrice(price);
         goods.setStock(stock);
+        goods.setDrawWeight(drawWeight);
         goods.setStatus(status);
     }
 
@@ -121,6 +131,7 @@ public class GoodsServiceImpl implements GoodsService {
         item.put("imageUrl", goods.getImageUrl());
         item.put("price", goods.getPrice());
         item.put("stock", goods.getStock());
+        item.put("drawWeight", goods.getDrawWeight());
         item.put("status", goods.getStatus());
         item.put("createdAt", goods.getCreatedAt() == null ? null : goods.getCreatedAt().toString());
         item.put("updatedAt", goods.getUpdatedAt() == null ? null : goods.getUpdatedAt().toString());

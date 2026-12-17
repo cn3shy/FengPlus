@@ -2,6 +2,14 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.fengplus.shop.mapper.ExchangeOrderMapper">
 
+    <select id="selectByIdForUpdate" resultType="com.fengplus.shop.entity.ExchangeOrder">
+        SELECT id, order_no, user_id, goods_id, points_cost, original_points_cost,
+               source, gacha_draw_id, status, remark, created_at, updated_at
+        FROM fp_exchange_order
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
     <sql id="adminWhere">
         <where>
             <if test="status != null and status != ''">
@@ -26,6 +34,8 @@
             g.name AS goodsName,
             g.image_url AS goodsImageUrl,
             o.points_cost AS pointsCost,
+            o.original_points_cost AS originalPointsCost,
+            o.source AS source,
             o.status AS status,
             o.remark AS remark,
             DATE_FORMAT(o.created_at, '%Y-%m-%d %H:%i:%s') AS createdAt
@@ -53,6 +63,8 @@
             g.name AS goodsName,
             g.image_url AS goodsImageUrl,
             o.points_cost AS pointsCost,
+            o.original_points_cost AS originalPointsCost,
+            o.source AS source,
             o.status AS status,
             o.remark AS remark,
             DATE_FORMAT(o.created_at, '%Y-%m-%d %H:%i:%s') AS createdAt

@@ -22,7 +22,7 @@ import java.util.Set;
 public class PointsServiceImpl implements PointsService {
 
     private static final Set<String> BIZ_TYPES = Set.of(
-            "TASK", "TASK_REVOKE", "EXCHANGE", "EXCHANGE_REFUND", "ADMIN_ADJUST");
+            "TASK", "TASK_REVOKE", "EXCHANGE", "EXCHANGE_REFUND", "GACHA", "ADMIN_ADJUST");
 
     private final PointsAccountMapper accountMapper;
     private final PointsLogMapper logMapper;
@@ -38,6 +38,16 @@ public class PointsServiceImpl implements PointsService {
     @Override
     public Map<String, Object> getBalance(Long userId) {
         PointsAccount account = accountMapper.selectById(userId);
+        int balance = account == null || account.getBalance() == null ? 0 : account.getBalance();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("balance", balance);
+        return result;
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> getBalanceForUpdate(Long userId) {
+        PointsAccount account = accountMapper.selectForUpdate(userId);
         int balance = account == null || account.getBalance() == null ? 0 : account.getBalance();
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("balance", balance);

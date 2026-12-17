@@ -79,6 +79,7 @@ const navItems = [
   { to: '/users', label: '用户管理', icon: 'User' },
   { to: '/tasks', label: '任务管理', icon: 'List' },
   { to: '/goods', label: '商品管理', icon: 'Goods' },
+  { to: '/gacha', label: '祈愿配置', icon: 'MagicStick' },
   { to: '/orders', label: '兑换订单', icon: 'Tickets' },
   { to: '/ai-usage', label: 'AI 用量', icon: 'DataAnalysis' },
 ]

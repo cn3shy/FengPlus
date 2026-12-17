@@ -55,9 +55,22 @@
               </div>
             </template>
           </el-table-column>
+          <el-table-column label="来源" width="96">
+            <template #default="{ row }">
+              <span class="tag-soft" :class="row.source === 'GACHA' ? 'tag-wish' : ''">
+                {{ row.source === 'GACHA' ? '祈愿获得' : '兑换' }}
+              </span>
+            </template>
+          </el-table-column>
           <el-table-column label="消耗小蜜蜂" width="110" align="right">
             <template #default="{ row }">
               <strong class="cost-num">🐝 {{ row.pointsCost }}</strong>
+              <span
+                v-if="row.source === 'GACHA' && row.originalPointsCost > row.pointsCost"
+                class="original-cost"
+              >
+                原价 {{ row.originalPointsCost }}
+              </span>
             </template>
           </el-table-column>
           <el-table-column label="状态" width="100">
@@ -278,6 +291,19 @@ onMounted(load)
   color: var(--amber-dark);
   font-weight: 750;
   font-variant-numeric: tabular-nums;
+}
+
+.original-cost {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 10.5px;
+  text-decoration: line-through;
+}
+
+.tag-wish {
+  background: #fff0c9;
+  color: #8b5a14;
 }
 
 .muted-dash {

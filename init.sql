@@ -127,7 +127,7 @@ CREATE TABLE IF NOT EXISTS `fp_points_log` (
     `user_id` BIGINT NOT NULL,
     `change_value` INT NOT NULL COMMENT '变动数量，正数为获得，负数为消费',
     `balance_after` INT NOT NULL COMMENT '变动后的余额',
-    `biz_type` VARCHAR(24) NOT NULL COMMENT 'TASK、EXCHANGE、EXCHANGE_REFUND、ADMIN_ADJUST',
+    `biz_type` VARCHAR(24) NOT NULL COMMENT 'TASK、EXCHANGE、EXCHANGE_REFUND、GACHA、ADMIN_ADJUST',
     `biz_id` BIGINT NULL DEFAULT NULL COMMENT '关联的业务编号',
     `remark` VARCHAR(128) NOT NULL DEFAULT '',
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -142,6 +142,7 @@ CREATE TABLE IF NOT EXISTS `fp_goods` (
     `image_url` VARCHAR(512) NOT NULL DEFAULT '',
     `price` INT NOT NULL DEFAULT 0 COMMENT '所需小蜜蜂数量',
     `stock` INT NOT NULL DEFAULT -1 COMMENT '库存，-1 表示不限',
+    `draw_weight` INT NOT NULL DEFAULT 1 COMMENT '祈愿中奖权重，0 表示不参与',
     `status` VARCHAR(16) NOT NULL DEFAULT 'ON_SHELF' COMMENT 'ON_SHELF、OFF_SHELF',
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -154,6 +155,9 @@ CREATE TABLE IF NOT EXISTS `fp_exchange_order` (
     `user_id` BIGINT NOT NULL,
     `goods_id` BIGINT NOT NULL,
     `points_cost` INT NOT NULL DEFAULT 0 COMMENT '消耗的小蜜蜂数量',
+    `original_points_cost` INT NULL DEFAULT NULL COMMENT '商品原价，祈愿订单用于优惠展示',
+    `source` VARCHAR(16) NOT NULL DEFAULT 'EXCHANGE' COMMENT 'EXCHANGE 普通兑换、GACHA 祈愿获得',
+    `gacha_draw_id` BIGINT NULL DEFAULT NULL COMMENT '关联祈愿记录',
     `status` VARCHAR(16) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING、DELIVERED、CANCELLED',
     `remark` VARCHAR(255) NOT NULL DEFAULT '',
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -161,7 +165,44 @@ CREATE TABLE IF NOT EXISTS `fp_exchange_order` (
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_fp_exchange_order_no` (`order_no`),
     KEY `idx_fp_exchange_order_user` (`user_id`),
-    KEY `idx_fp_exchange_order_status` (`status`)
+    KEY `idx_fp_exchange_order_status` (`status`),
+    KEY `idx_fp_exchange_order_source` (`source`),
+    KEY `idx_fp_exchange_order_gacha_draw` (`gacha_draw_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `fp_gacha_config` (
+    `id` BIGINT NOT NULL,
+    `enabled` TINYINT NOT NULL DEFAULT 1 COMMENT '1 开启，0 关闭',
+    `draw_cost` INT NOT NULL DEFAULT 2 COMMENT '每次祈愿消耗小蜜蜂数量',
+    `updated_by` BIGINT NULL DEFAULT NULL COMMENT '最后修改管理员',
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `fp_gacha_config` (`id`, `enabled`, `draw_cost`)
+VALUES (1, 1, 2);
+
+CREATE TABLE IF NOT EXISTS `fp_gacha_draw` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `user_id` BIGINT NOT NULL,
+    `request_id` VARCHAR(64) NOT NULL COMMENT '客户端幂等标识',
+    `goods_id` BIGINT NOT NULL,
+    `goods_name` VARCHAR(64) NOT NULL COMMENT '中奖时商品名称快照',
+    `goods_image_url` VARCHAR(512) NOT NULL DEFAULT '' COMMENT '中奖时商品图片快照',
+    `goods_description` VARCHAR(512) NOT NULL DEFAULT '' COMMENT '中奖时商品说明快照',
+    `original_price` INT NOT NULL DEFAULT 0 COMMENT '中奖时商品原价',
+    `points_cost` INT NOT NULL DEFAULT 0 COMMENT '本次实际消耗小蜜蜂数量',
+    `draw_weight` INT NOT NULL DEFAULT 0 COMMENT '命中商品当时权重',
+    `total_weight` BIGINT NOT NULL DEFAULT 0 COMMENT '当时有效奖池总权重',
+    `probability_percent` DECIMAL(10,4) NOT NULL DEFAULT 0.0000 COMMENT '本次中奖概率（百分数）',
+    `order_id` BIGINT NULL DEFAULT NULL COMMENT '关联兑换订单',
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_fp_gacha_draw_user_request` (`user_id`, `request_id`),
+    KEY `idx_fp_gacha_draw_user` (`user_id`, `id`),
+    KEY `idx_fp_gacha_draw_order` (`order_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `fp_ai_usage` (

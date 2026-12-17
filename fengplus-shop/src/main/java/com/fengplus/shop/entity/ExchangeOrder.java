@@ -22,6 +22,12 @@ public class ExchangeOrder {
 
     private Integer pointsCost;
 
+    private Integer originalPointsCost;
+
+    private String source;
+
+    private Long gachaDrawId;
+
     private String status;
 
     private String remark;

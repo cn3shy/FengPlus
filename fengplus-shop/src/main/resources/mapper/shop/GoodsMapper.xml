@@ -3,9 +3,19 @@
 <mapper namespace="com.fengplus.shop.mapper.GoodsMapper">
 
     <select id="selectByIdForUpdate" resultType="com.fengplus.shop.entity.Goods">
-        SELECT id, name, description, image_url, price, stock, status, created_at, updated_at
+        SELECT id, name, description, image_url, price, stock, draw_weight, status, created_at, updated_at
         FROM fp_goods
         WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <select id="selectEligibleGachaForUpdate" resultType="com.fengplus.shop.entity.Goods">
+        SELECT id, name, description, image_url, price, stock, draw_weight, status, created_at, updated_at
+        FROM fp_goods
+        WHERE status = 'ON_SHELF'
+          AND draw_weight &gt; 0
+          AND (stock = -1 OR stock &gt; 0)
+        ORDER BY id ASC
         FOR UPDATE
     </select>
 </mapper>

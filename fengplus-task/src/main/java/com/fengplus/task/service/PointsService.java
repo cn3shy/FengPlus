@@ -6,6 +6,8 @@ public interface PointsService {
 
     Map<String, Object> getBalance(Long userId);
 
+    Map<String, Object> getBalanceForUpdate(Long userId);
+
     Map<String, Object> listLogs(Long userId, int page, int size);
 
     Map<String, Object> adjust(Long userId, int changeValue, String remark);

@@ -1,6 +1,7 @@
 package com.fengplus.shop.dto;
 
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -13,6 +14,8 @@ public record GoodsRequest(
         @Min(value = 1, message = "所需小蜜蜂数量必须大于 0") Integer price,
         @NotNull(message = "库存不能为空")
         @Min(value = -1, message = "库存不能小于 -1") Integer stock,
+        @Min(value = 0, message = "祈愿权重不能小于 0")
+        @Max(value = 1000000, message = "祈愿权重不能超过 1000000") Integer drawWeight,
         String status
 ) {
 }

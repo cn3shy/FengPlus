@@ -21,7 +21,7 @@
       </div>
     </section>
 
-    <router-link to="/points" class="points-card">
+    <section class="points-card">
       <div class="points-top">
         <div>
           <p class="points-label">我的小蜜蜂</p>
@@ -31,9 +31,16 @@
       </div>
       <div class="points-foot">
         <span>连续记录 {{ user?.streakDays ?? 0 }} 天</span>
-        <span class="points-link">查看收支明细 <van-icon name="arrow" /></span>
+        <div class="points-links">
+          <router-link to="/points" class="points-link">
+            收支明细 <van-icon name="arrow" />
+          </router-link>
+          <router-link to="/leaderboard" class="points-link">
+            <span>🏆</span> 排行榜 <van-icon name="arrow" />
+          </router-link>
+        </div>
       </div>
-    </router-link>
+    </section>
 
     <section class="card menu-card">
       <router-link to="/shop/orders" class="menu-item">
@@ -183,10 +190,6 @@ onMounted(async () => {
   box-shadow: 0 16px 34px rgba(63, 45, 24, 0.24);
 }
 
-.points-card:active {
-  transform: scale(0.995);
-}
-
 .points-top {
   display: flex;
   align-items: center;
@@ -229,11 +232,19 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.16);
   font-size: 12px;
   color: rgba(255, 250, 240, 0.82);
+}
+
+.points-links {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .points-link {

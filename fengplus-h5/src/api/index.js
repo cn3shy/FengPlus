@@ -63,6 +63,14 @@ export function fetchGoods() {
   return api.get('/api/goods')
 }
 
+export function fetchGacha() {
+  return api.get('/api/gacha')
+}
+
+export function drawGacha(requestId) {
+  return api.post('/api/gacha/draw', { requestId })
+}
+
 export function createExchange(goodsId, remark = '') {
   return api.post('/api/exchanges', { goodsId, remark })
 }
