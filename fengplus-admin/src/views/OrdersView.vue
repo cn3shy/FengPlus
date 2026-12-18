@@ -3,7 +3,7 @@
     <div class="page-heading">
       <div>
         <h1>兑换订单</h1>
-        <p>查看用户兑换记录，标记已发放，或作废订单并退还小蜜蜂。</p>
+        <p>用户下单后会自动通知系统邮箱；作废会退还小蜜蜂并恢复库存。</p>
       </div>
     </div>
 
@@ -78,33 +78,42 @@
               <span class="tag-soft" :class="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="remark" label="备注" min-width="140" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.remark || '-' }}</template>
+          <el-table-column label="通知" width="154">
+            <template #default="{ row }">
+              <div v-if="row.mailStatus" class="mail-state-cell">
+                <el-tooltip
+                  v-if="row.mailStatus === 'FAILED'"
+                  :content="row.mailError || '通知邮件发送失败'"
+                  placement="top"
+                >
+                  <span class="tag-soft tag-danger">发送失败</span>
+                </el-tooltip>
+                <span v-else class="tag-soft" :class="mailStatusClass(row.mailStatus)">
+                  {{ mailStatusLabel(row.mailStatus) }}
+                </span>
+                <el-button
+                  v-if="!isMailBusy(row)"
+                  link
+                  type="primary"
+                  size="small"
+                  @click="resend(row)"
+                >
+                  重发
+                </el-button>
+              </div>
+              <span v-else class="muted-dash">-</span>
+            </template>
           </el-table-column>
           <el-table-column prop="createdAt" label="兑换时间" width="168" />
-          <el-table-column label="操作" width="240" fixed="right">
+          <el-table-column label="操作" width="210" fixed="right">
             <template #default="{ row }">
               <template v-if="row.status === 'PENDING'">
-                <el-button link type="primary" size="small" @click="deliver(row)">标记已发放</el-button>
+                <el-button link type="primary" size="small" @click="deliver(row)">
+                  标记已发放
+                </el-button>
                 <el-button link type="danger" size="small" @click="cancel(row)">作废</el-button>
               </template>
-              <el-dropdown trigger="click" @command="(status) => changeStatus(row, status)">
-                <el-button link type="primary" size="small">
-                  修改状态<el-icon><ArrowDown /></el-icon>
-                </el-button>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item
-                      v-for="opt in statusOptions"
-                      :key="opt.value"
-                      :command="opt.value"
-                      :disabled="opt.value === row.status"
-                    >
-                      {{ opt.label }}
-                    </el-dropdown-item>
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
+              <span v-else class="muted-dash">-</span>
             </template>
           </el-table-column>
         </el-table>
@@ -120,17 +129,25 @@
         />
       </div>
     </section>
+
   </div>
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { cancelOrder, deliverOrder, fetchOrders, updateOrderStatus } from '@/api'
+import {
+  cancelOrder,
+  deliverOrder,
+  fetchOrders,
+  resendOrderMail,
+} from '@/api'
 
 const loading = ref(false)
 const items = ref([])
 const total = ref(0)
+let pollTimer = null
+
 const query = reactive({
   status: '',
   keyword: '',
@@ -144,11 +161,12 @@ const statusLabels = {
   CANCELLED: '已作废',
 }
 
-const statusOptions = [
-  { value: 'PENDING', label: '待发放' },
-  { value: 'DELIVERED', label: '已发放' },
-  { value: 'CANCELLED', label: '已作废' },
-]
+const mailLabels = {
+  PENDING: '待发送',
+  SENDING: '发送中',
+  SENT: '已发送',
+  FAILED: '发送失败',
+}
 
 function statusLabel(status) {
   return statusLabels[status] || status
@@ -160,16 +178,42 @@ function statusClass(status) {
   return ''
 }
 
+function mailStatusLabel(status) {
+  return mailLabels[status] || '未发送'
+}
+
+function mailStatusClass(status) {
+  if (status === 'SENT') return 'tag-success'
+  if (status === 'PENDING' || status === 'SENDING') return ''
+  if (status === 'FAILED') return 'tag-danger'
+  return 'tag-muted'
+}
+
+function isMailBusy(row) {
+  return row.mailStatus === 'PENDING' || row.mailStatus === 'SENDING'
+}
+
 async function load() {
   loading.value = true
   try {
     const data = await fetchOrders(query)
     items.value = data.items || []
     total.value = data.total || 0
+    syncPolling()
   } catch (error) {
     ElMessage.error(error.message || '加载兑换订单失败')
   } finally {
     loading.value = false
+  }
+}
+
+function syncPolling() {
+  const shouldPoll = items.value.some(isMailBusy)
+  if (shouldPoll && !pollTimer) {
+    pollTimer = window.setInterval(() => load(), 4000)
+  } else if (!shouldPoll && pollTimer) {
+    window.clearInterval(pollTimer)
+    pollTimer = null
   }
 }
 
@@ -193,7 +237,26 @@ async function deliver(row) {
     ElMessage.success('订单已标记为已发放')
     await load()
   } catch (error) {
-    ElMessage.error(error.message || '操作失败')
+    ElMessage.error(error.message || '发放订单失败')
+  }
+}
+
+async function resend(row) {
+  try {
+    await ElMessageBox.confirm(
+      `将向系统配置的通知邮箱重新发送订单 ${row.orderNo} 的新订单通知，确定继续吗？`,
+      '重发订单通知',
+      { confirmButtonText: '确认发送', cancelButtonText: '取消', type: 'info' },
+    )
+  } catch {
+    return
+  }
+  try {
+    await resendOrderMail(row.id)
+    ElMessage.success('邮件已进入发送队列')
+    await load()
+  } catch (error) {
+    ElMessage.error(error.message || '发送邮件失败')
   }
 }
 
@@ -218,33 +281,13 @@ async function cancel(row) {
   }
 }
 
-async function changeStatus(row, status) {
-  const targetLabel = statusLabel(status)
-  let tip = `确定将订单 ${row.orderNo} 的状态修改为「${targetLabel}」吗？`
-  if (status === 'CANCELLED' && row.status !== 'CANCELLED') {
-    tip = `将订单 ${row.orderNo} 修改为已作废，会退还 ${row.pointsCost} 只小蜜蜂并恢复商品库存，确定吗？`
-  } else if (row.status === 'CANCELLED' && status !== 'CANCELLED') {
-    tip = `将已作废订单 ${row.orderNo} 恢复为「${targetLabel}」，会重新扣除 ${row.pointsCost} 只小蜜蜂并占用商品库存，确定吗？`
-  }
-  try {
-    await ElMessageBox.confirm(tip, '修改订单状态', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
-  } catch {
-    return
-  }
-  try {
-    await updateOrderStatus(row.id, status)
-    ElMessage.success('订单状态已更新')
-    await load()
-  } catch (error) {
-    ElMessage.error(error.message || '修改订单状态失败')
-  }
-}
+onMounted(() => {
+  load()
+})
 
-onMounted(load)
+onBeforeUnmount(() => {
+  if (pollTimer) window.clearInterval(pollTimer)
+})
 </script>
 
 <style scoped>
@@ -306,7 +349,14 @@ onMounted(load)
   color: #8b5a14;
 }
 
+.mail-state-cell {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .muted-dash {
-  color: #b3a392;
+  color: var(--muted);
+  font-size: 12px;
 }
 </style>

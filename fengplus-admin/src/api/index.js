@@ -87,8 +87,20 @@ export function cancelOrder(id) {
   return api.put(`/api/admin/orders/${id}/cancel`)
 }
 
-export function updateOrderStatus(id, status) {
-  return api.put(`/api/admin/orders/${id}/status`, { status })
+export function resendOrderMail(id) {
+  return api.put(`/api/admin/orders/${id}/mail/resend`)
+}
+
+export function fetchMailConfig() {
+  return api.get('/api/admin/mail/config')
+}
+
+export function saveMailConfig(data) {
+  return api.put('/api/admin/mail/config', data)
+}
+
+export function sendTestMail(recipient) {
+  return api.post('/api/admin/mail/test', { recipient })
 }
 
 export function fetchAiUsage(limit = 50) {

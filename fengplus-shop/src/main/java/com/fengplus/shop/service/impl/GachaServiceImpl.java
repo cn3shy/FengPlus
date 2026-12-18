@@ -11,6 +11,9 @@ import com.fengplus.shop.mapper.GachaConfigMapper;
 import com.fengplus.shop.mapper.GachaDrawMapper;
 import com.fengplus.shop.mapper.GoodsMapper;
 import com.fengplus.shop.service.GachaService;
+import com.fengplus.shop.service.MailDeliveryService;
+import com.fengplus.system.entity.User;
+import com.fengplus.system.mapper.UserMapper;
 import com.fengplus.task.service.PointsService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,15 +41,20 @@ public class GachaServiceImpl implements GachaService {
     private final GoodsMapper goodsMapper;
     private final ExchangeOrderMapper orderMapper;
     private final PointsService pointsService;
+    private final UserMapper userMapper;
+    private final MailDeliveryService mailDeliveryService;
 
     public GachaServiceImpl(GachaConfigMapper configMapper, GachaDrawMapper drawMapper,
                             GoodsMapper goodsMapper, ExchangeOrderMapper orderMapper,
-                            PointsService pointsService) {
+                            PointsService pointsService, UserMapper userMapper,
+                            MailDeliveryService mailDeliveryService) {
         this.configMapper = configMapper;
         this.drawMapper = drawMapper;
         this.goodsMapper = goodsMapper;
         this.orderMapper = orderMapper;
         this.pointsService = pointsService;
+        this.userMapper = userMapper;
+        this.mailDeliveryService = mailDeliveryService;
     }
 
     @Override
@@ -174,6 +182,8 @@ public class GachaServiceImpl implements GachaService {
         draw.setOrderId(order.getId());
         draw.setUpdatedAt(now);
         drawMapper.updateById(draw);
+        User user = userMapper.selectById(userId);
+        mailDeliveryService.notifyOrderCreated(order, selected, user);
         return toDrawResult(draw);
     }
 

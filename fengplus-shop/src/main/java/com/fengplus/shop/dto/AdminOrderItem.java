@@ -16,6 +16,12 @@ public record AdminOrderItem(
         String source,
         String status,
         String remark,
+        Long mailId,
+        String mailKind,
+        String mailStatus,
+        String mailError,
+        String mailSentAt,
+        String mailSubject,
         String createdAt
 ) {
 
@@ -34,6 +40,12 @@ public record AdminOrderItem(
                 stringValue(map.get("source")),
                 stringValue(map.get("status")),
                 stringValue(map.get("remark")),
+                longValue(map.get("mailId")),
+                stringValue(map.get("mailKind")),
+                stringValue(map.get("mailStatus")),
+                stringValue(map.get("mailError")),
+                stringValue(map.get("mailSentAt")),
+                stringValue(map.get("mailSubject")),
                 stringValue(map.get("createdAt"))
         );
     }

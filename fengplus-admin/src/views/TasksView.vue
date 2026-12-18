@@ -74,8 +74,15 @@
         </el-table>
       </div>
     </section>
+  </div>
 
-    <el-dialog v-model="dialogVisible" :title="editingId ? '编辑任务' : '新建任务'" width="620px">
+  <el-drawer
+    v-model="drawerVisible"
+    :title="editingId ? '编辑任务' : '新建任务'"
+    direction="rtl"
+    size="min(680px, 94vw)"
+    :close-on-click-modal="false"
+  >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="112px">
         <el-form-item label="任务名称" prop="name">
           <el-input v-model="form.name" maxlength="64" show-word-limit placeholder="例如：记录早餐" />
@@ -205,11 +212,10 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button @click="drawerVisible = false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="submit">保存</el-button>
       </template>
-    </el-dialog>
-  </div>
+  </el-drawer>
 </template>
 
 <script setup>
@@ -217,10 +223,10 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { createTask, deleteTask, fetchTasks, updateTask } from '@/api'
 
+const drawerVisible = ref(false)
 const loading = ref(false)
 const saving = ref(false)
 const items = ref([])
-const dialogVisible = ref(false)
 const editingId = ref(null)
 const formRef = ref(null)
 
@@ -232,7 +238,6 @@ const mealOptions = [
 ]
 
 const dailyPlanRepeatTypes = ['DAILY_ONCE', 'ONCE']
-
 const repeatOptions = [
   { label: '每天可重复', value: 'DAILY_REPEAT' },
   { label: '每天一次', value: 'DAILY_ONCE' },
@@ -278,50 +283,39 @@ const rules = {
   reward: [{ required: true, message: '请输入奖励数量', trigger: 'blur' }],
   repeatType: [{ required: true, message: '请选择重复方式', trigger: 'change' }],
   settlementMode: [{ required: true, message: '请选择结算方式', trigger: 'change' }],
-  mealRules: [
-    {
-      validator: (_rule, _value, callback) => {
-        if (isComplexTask.value && !Object.values(form.mealRules).includes('REQUIRED')) {
-          callback(new Error('至少设置一个必选餐次'))
-        } else {
-          callback()
-        }
-      },
-      trigger: 'change',
-    },
-  ],
-  ruleConfig: [
-    {
-      validator: (_rule, _value, callback) => {
-        if (form.triggerType !== 'DAILY_PLAN') {
-          callback()
-          return
-        }
-        if (!form.ruleConfig.dailyLimit || form.ruleConfig.dailyLimit <= 0) {
-          callback(new Error('每日预算必须大于 0'))
-          return
-        }
-        if (form.ruleConfig.remainingAmount === null || form.ruleConfig.remainingAmount < 0) {
-          callback(new Error('剩余金额不能小于 0'))
-          return
-        }
+  mealRules: [{
+    validator: (_rule, _value, callback) => {
+      if (isComplexTask.value && !Object.values(form.mealRules).includes('REQUIRED')) {
+        callback(new Error('至少设置一个必选餐次'))
+      } else {
         callback()
-      },
-      trigger: 'change',
+      }
     },
-  ],
-  targetValue: [
-    {
-      validator: (_rule, value, callback) => {
-        if (form.triggerType === 'STREAK_DAYS' && (!value || value < 1)) {
-          callback(new Error('目标天数必须大于 0'))
-        } else {
-          callback()
-        }
-      },
-      trigger: 'blur',
+    trigger: 'change',
+  }],
+  ruleConfig: [{
+    validator: (_rule, _value, callback) => {
+      if (form.triggerType !== 'DAILY_PLAN') return callback()
+      if (!form.ruleConfig.dailyLimit || form.ruleConfig.dailyLimit <= 0) {
+        return callback(new Error('每日预算必须大于 0'))
+      }
+      if (form.ruleConfig.remainingAmount === null || form.ruleConfig.remainingAmount < 0) {
+        return callback(new Error('剩余金额不能小于 0'))
+      }
+      callback()
     },
-  ],
+    trigger: 'change',
+  }],
+  targetValue: [{
+    validator: (_rule, value, callback) => {
+      if (form.triggerType === 'STREAK_DAYS' && (!value || value < 1)) {
+        callback(new Error('目标天数必须大于 0'))
+      } else {
+        callback()
+      }
+    },
+    trigger: 'blur',
+  }],
 }
 
 const triggerLabels = {
@@ -331,20 +325,9 @@ const triggerLabels = {
   DAILY_PLAN: '每日预算计划',
   STREAK_DAYS: '连续记录',
 }
-
 const repeatLabels = Object.fromEntries(repeatOptions.map((item) => [item.value, item.label]))
-
-const settlementLabels = {
-  ON_SUBMIT: '提交制',
-  DAILY_SETTLEMENT: '每日结算',
-}
-
-const mealLabels = {
-  BREAKFAST: '早餐',
-  LUNCH: '午餐',
-  DINNER: '晚餐',
-  SNACK: '加餐',
-}
+const settlementLabels = { ON_SUBMIT: '提交制', DAILY_SETTLEMENT: '每日结算' }
+const mealLabels = { BREAKFAST: '早餐', LUNCH: '午餐', DINNER: '晚餐', SNACK: '加餐' }
 
 function triggerLabel(value) {
   return triggerLabels[value] || value
@@ -363,7 +346,7 @@ function mealLabel(value) {
 }
 
 function comboSummary(ruleMap) {
-  if (!ruleMap) return '-'
+  if (!ruleMap) return ''
   const groups = { REQUIRED: [], OPTIONAL: [], FORBIDDEN: [] }
   for (const meal of mealOptions) {
     const rule = ruleMap[meal.value] || 'FORBIDDEN'
@@ -380,12 +363,23 @@ function budgetSummary(config) {
   const budget = Number(config?.dailyLimit)
   const amount = Number(config?.remainingAmount)
   if (!Number.isFinite(budget) || !Number.isFinite(amount)) return ''
-  const operator = {
-    GTE: '至少',
-    EQ: '正好',
-    LTE: '至多',
-  }[config.remainingOperator] || ''
+  const operator = { GTE: '至少', EQ: '正好', LTE: '至多' }[config.remainingOperator] || ''
   return `预算 ${budget.toFixed(2)} 元，剩余${operator} ${amount.toFixed(2)} 元`
+}
+
+function resetForm() {
+  form.name = ''
+  form.triggerType = 'RECORD_MEAL'
+  form.mealType = ''
+  Object.assign(form.mealRules, defaultMealRules())
+  Object.assign(form.ruleConfig, { dailyLimit: 40, remainingOperator: 'GTE', remainingAmount: 10 })
+  form.settlementMode = 'ON_SUBMIT'
+  form.allowBackfill = true
+  form.targetValue = 7
+  form.reward = 1
+  form.repeatType = 'DAILY_REPEAT'
+  form.status = 'ACTIVE'
+  form.sortNo = 0
 }
 
 async function load() {
@@ -399,43 +393,20 @@ async function load() {
   }
 }
 
-function resetForm() {
-  form.name = ''
-  form.triggerType = 'RECORD_MEAL'
-  form.mealType = ''
-  Object.assign(form.mealRules, defaultMealRules())
-  Object.assign(form.ruleConfig, {
-    dailyLimit: 40,
-    remainingOperator: 'GTE',
-    remainingAmount: 10,
-  })
-  form.settlementMode = 'ON_SUBMIT'
-  form.allowBackfill = true
-  form.targetValue = 7
-  form.reward = 1
-  form.repeatType = 'DAILY_REPEAT'
-  form.status = 'ACTIVE'
-  form.sortNo = 0
-}
-
 function openCreate() {
   editingId.value = null
   resetForm()
-  dialogVisible.value = true
+  drawerVisible.value = true
 }
 
 function openEdit(row) {
   editingId.value = row.id
+  resetForm()
   form.name = row.name
   form.triggerType = row.triggerType
   form.mealType = row.mealType || ''
-  Object.assign(form.mealRules, defaultMealRules(), row.mealRules || {})
-  Object.assign(form.ruleConfig, {
-    dailyLimit: 40,
-    remainingOperator: 'GTE',
-    remainingAmount: 10,
-    ...(row.ruleConfig || {}),
-  })
+  Object.assign(form.mealRules, row.mealRules || {})
+  Object.assign(form.ruleConfig, row.ruleConfig || {})
   form.settlementMode = row.settlementMode || (row.triggerType === 'DAILY_PLAN' ? 'DAILY_SETTLEMENT' : 'ON_SUBMIT')
   form.allowBackfill = row.allowBackfill !== false
   form.targetValue = row.targetValue || 7
@@ -443,7 +414,12 @@ function openEdit(row) {
   form.repeatType = row.repeatType
   form.status = row.status
   form.sortNo = row.sortNo || 0
-  dialogVisible.value = true
+  drawerVisible.value = true
+}
+
+function backToList() {
+  drawerVisible.value = false
+  editingId.value = null
 }
 
 async function submit() {
@@ -481,7 +457,7 @@ async function submit() {
       await createTask(payload)
       ElMessage.success('任务已创建')
     }
-    dialogVisible.value = false
+    backToList()
     await load()
   } catch (error) {
     ElMessage.error(error.message || '保存任务失败')
@@ -490,10 +466,10 @@ async function submit() {
   }
 }
 
-async function remove(row) {
+async function remove(task) {
   try {
     await ElMessageBox.confirm(
-      `确定删除任务「${row.name}」吗？删除后不影响已经发放的小蜜蜂。`,
+      `确定删除任务「${task.name}」吗？删除后不影响已经发放的小蜜蜂。`,
       '删除任务',
       { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' },
     )
@@ -501,7 +477,7 @@ async function remove(row) {
     return
   }
   try {
-    await deleteTask(row.id)
+    await deleteTask(task.id)
     ElMessage.success('任务已删除')
     await load()
   } catch (error) {
@@ -512,9 +488,7 @@ async function remove(row) {
 function onTriggerChange(type) {
   if (type === 'DAILY_PLAN') {
     form.settlementMode = 'DAILY_SETTLEMENT'
-    if (!dailyPlanRepeatTypes.includes(form.repeatType)) {
-      form.repeatType = 'DAILY_ONCE'
-    }
+    if (!dailyPlanRepeatTypes.includes(form.repeatType)) form.repeatType = 'DAILY_ONCE'
   }
   if (type === 'STREAK_DAYS' && form.settlementMode === 'DAILY_SETTLEMENT') {
     form.settlementMode = 'ON_SUBMIT'
@@ -575,7 +549,6 @@ onMounted(load)
 }
 
 .budget-rule-list {
-  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 10px;

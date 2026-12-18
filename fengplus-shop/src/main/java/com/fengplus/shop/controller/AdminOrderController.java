@@ -69,6 +69,11 @@ public class AdminOrderController {
         return ApiResponse.ok(OrderItem.from(exchangeService.updateStatus(id, request.status())));
     }
 
+    @PutMapping("/{id}/mail/resend")
+    public ApiResponse<Map<String, Object>> resendMail(@PathVariable Long id) {
+        return ApiResponse.ok(exchangeService.resendMail(id));
+    }
+
     @SuppressWarnings("unchecked")
     private static Map<String, Object> castMap(Map<?, ?> map) {
         return (Map<String, Object>) map;

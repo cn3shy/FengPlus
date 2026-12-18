@@ -170,6 +170,43 @@ CREATE TABLE IF NOT EXISTS `fp_exchange_order` (
     KEY `idx_fp_exchange_order_gacha_draw` (`gacha_draw_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `fp_mail_config` (
+    `id` BIGINT NOT NULL,
+    `enabled` TINYINT NOT NULL DEFAULT 0,
+    `host` VARCHAR(255) NOT NULL,
+    `port` INT NOT NULL DEFAULT 587,
+    `security_mode` VARCHAR(16) NOT NULL DEFAULT 'STARTTLS' COMMENT 'NONE、STARTTLS、SSL',
+    `username` VARCHAR(255) NOT NULL DEFAULT '',
+    `password_encrypted` TEXT NULL,
+    `from_address` VARCHAR(255) NOT NULL,
+    `from_name` VARCHAR(128) NOT NULL DEFAULT '',
+    `recipient_address` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '接收系统订单通知的邮箱',
+    `updated_by` BIGINT NULL,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `fp_mail_delivery` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `idempotency_key` VARCHAR(128) NOT NULL,
+    `order_id` BIGINT NOT NULL,
+    `kind` VARCHAR(32) NOT NULL,
+    `recipient` VARCHAR(255) NOT NULL,
+    `subject` VARCHAR(255) NOT NULL,
+    `content_text` TEXT NOT NULL,
+    `status` VARCHAR(16) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING、SENDING、SENT、FAILED',
+    `attempt_count` INT NOT NULL DEFAULT 0,
+    `last_error` VARCHAR(500) NULL,
+    `sent_at` DATETIME NULL,
+    `created_by` BIGINT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_fp_mail_delivery_key` (`idempotency_key`),
+    KEY `idx_fp_mail_delivery_order` (`order_id`),
+    KEY `idx_fp_mail_delivery_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `fp_gacha_config` (
     `id` BIGINT NOT NULL,
     `enabled` TINYINT NOT NULL DEFAULT 1 COMMENT '1 开启，0 关闭',

@@ -40,6 +40,10 @@ fp:
   upload-dir: ${FP_UPLOAD_DIR:./uploads}
   session-secret: ${FP_SESSION_SECRET:change-me-session-secret}
   cookie-name: ${FP_COOKIE_NAME:FP_SESSION}
+  mail:
+    encryption-key: ${FP_MAIL_ENCRYPTION_KEY:}
+    poll-interval: ${FP_MAIL_POLL_INTERVAL:5000}
+    initial-delay: ${FP_MAIL_INITIAL_DELAY:10000}
 
 shyid:
   issuer: ${SHYID_ISSUER:https://id.3shy.cn}

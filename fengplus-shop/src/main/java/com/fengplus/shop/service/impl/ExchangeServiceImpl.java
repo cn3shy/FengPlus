@@ -1,12 +1,17 @@
 package com.fengplus.shop.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.fengplus.common.auth.AuthContext;
 import com.fengplus.common.exception.BusinessException;
 import com.fengplus.shop.entity.ExchangeOrder;
 import com.fengplus.shop.entity.Goods;
+import com.fengplus.shop.entity.MailDelivery;
 import com.fengplus.shop.mapper.ExchangeOrderMapper;
 import com.fengplus.shop.mapper.GoodsMapper;
 import com.fengplus.shop.service.ExchangeService;
+import com.fengplus.shop.service.MailDeliveryService;
+import com.fengplus.system.entity.User;
+import com.fengplus.system.mapper.UserMapper;
 import com.fengplus.task.service.PointsService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,12 +34,17 @@ public class ExchangeServiceImpl implements ExchangeService {
     private final GoodsMapper goodsMapper;
     private final ExchangeOrderMapper orderMapper;
     private final PointsService pointsService;
+    private final UserMapper userMapper;
+    private final MailDeliveryService mailDeliveryService;
 
     public ExchangeServiceImpl(GoodsMapper goodsMapper, ExchangeOrderMapper orderMapper,
-                               PointsService pointsService) {
+                               PointsService pointsService, UserMapper userMapper,
+                               MailDeliveryService mailDeliveryService) {
         this.goodsMapper = goodsMapper;
         this.orderMapper = orderMapper;
         this.pointsService = pointsService;
+        this.userMapper = userMapper;
+        this.mailDeliveryService = mailDeliveryService;
     }
 
     @Override
@@ -77,6 +87,8 @@ public class ExchangeServiceImpl implements ExchangeService {
             goods.setUpdatedAt(now);
             goodsMapper.updateById(goods);
         }
+        User user = userMapper.selectById(userId);
+        mailDeliveryService.notifyOrderCreated(order, goods, user);
         return toOrderMap(order, goods);
     }
 
@@ -118,6 +130,17 @@ public class ExchangeServiceImpl implements ExchangeService {
             item.put("nickname", row.get("nickname"));
             items.add(item);
         }
+        List<Long> orderIds = items.stream()
+                .map(item -> toLong(item.get("id")))
+                .filter(id -> id != null)
+                .toList();
+        Map<Long, Map<String, Object>> mailData = mailDeliveryService.latestByOrders(orderIds);
+        for (Map<String, Object> item : items) {
+            Map<String, Object> latest = mailData.get(toLong(item.get("id")));
+            if (latest != null) {
+                item.putAll(latest);
+            }
+        }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("items", items);
         result.put("total", orderMapper.countAdminOrders(safeStatus, safeKeyword));
@@ -129,14 +152,18 @@ public class ExchangeServiceImpl implements ExchangeService {
     @Override
     @Transactional
     public Map<String, Object> deliver(Long orderId) {
-        ExchangeOrder order = requireOrder(orderId);
+        ExchangeOrder order = orderMapper.selectByIdForUpdate(orderId);
+        if (order == null) {
+            throw BusinessException.notFound("兑换订单不存在");
+        }
         if (!"PENDING".equals(order.getStatus())) {
             throw BusinessException.conflict("仅待发放的订单可以标记已发放");
         }
+        Goods goods = goodsMapper.selectById(order.getGoodsId());
         order.setStatus("DELIVERED");
         order.setUpdatedAt(LocalDateTime.now());
         orderMapper.updateById(order);
-        return toOrderMap(order, goodsMapper.selectById(order.getGoodsId()));
+        return toOrderMap(order, goods);
     }
 
     @Override
@@ -167,6 +194,28 @@ public class ExchangeServiceImpl implements ExchangeService {
             throw BusinessException.conflict("仅待发放的订单可以变更状态");
         }
         return changeStatus(order, target);
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> resendMail(Long orderId) {
+        ExchangeOrder order = orderMapper.selectByIdForUpdate(orderId);
+        if (order == null) {
+            throw BusinessException.notFound("兑换订单不存在");
+        }
+        Map<Long, Map<String, Object>> latest = mailDeliveryService.latestByOrders(List.of(orderId));
+        Map<String, Object> mail = latest.get(orderId);
+        if (mail != null && Set.of("PENDING", "SENDING").contains(mail.get("mailStatus"))) {
+            throw BusinessException.conflict("邮件正在发送，请稍后刷新");
+        }
+        Goods goods = goodsMapper.selectById(order.getGoodsId());
+        User user = userMapper.selectById(order.getUserId());
+        MailDelivery delivery = mailDeliveryService.enqueueResend(
+                order, goods, user, AuthContext.requireUserId());
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("mailId", delivery.getId());
+        result.put("mailStatus", delivery.getStatus());
+        return result;
     }
 
     private Map<String, Object> changeStatus(ExchangeOrder order, String target) {

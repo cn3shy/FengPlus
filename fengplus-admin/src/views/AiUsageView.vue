@@ -1,8 +1,9 @@
 <template>
-  <div class="page-wrap">
-    <div class="page-heading">
+  <div :class="embedded ? 'ai-embedded' : 'page-wrap'">
+    <div class="page-heading" :class="{ 'embedded-heading': embedded }">
       <div>
-        <h1>AI 调用统计</h1>
+        <h1 v-if="!embedded">AI 调用统计</h1>
+        <h2 v-else>AI 调用统计</h2>
         <p>查看 DeepSeek 识别餐食图片的调用次数、Token 用量和最近调用记录。</p>
       </div>
       <el-button :loading="loading" @click="load">
@@ -88,6 +89,10 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { fetchAiUsage } from '@/api'
 
+defineProps({
+  embedded: { type: Boolean, default: false },
+})
+
 const loading = ref(false)
 const errorMessage = ref('')
 const recent = ref([])
@@ -128,6 +133,23 @@ onMounted(load)
 </script>
 
 <style scoped>
+.ai-embedded {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.embedded-heading {
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.embedded-heading h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

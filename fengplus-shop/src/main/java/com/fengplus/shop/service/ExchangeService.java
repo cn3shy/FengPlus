@@ -15,4 +15,6 @@ public interface ExchangeService {
     Map<String, Object> cancel(Long orderId);
 
     Map<String, Object> updateStatus(Long orderId, String status);
+
+    Map<String, Object> resendMail(Long orderId);
 }
