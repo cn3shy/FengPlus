@@ -52,7 +52,7 @@
         <div v-if="!day.meals.length" class="card empty-day-card">
           <span class="empty-day-icon">🍽️</span>
           <strong>今天还没有用餐记录</strong>
-          <span>点击右下角 + 选择餐食开始记录吧</span>
+          <span>点击右下角 +，直接记录今天的一餐</span>
         </div>
         <section v-for="type in visibleMealTypes" :key="type.value" class="meal-section">
           <div class="section-title-row">
@@ -72,22 +72,15 @@
             v-for="meal in mealsOf(type.value)"
             :key="meal.id"
             :meal="meal"
-            @click="editMeal(meal, type.value)"
+            @click="editMeal(meal)"
           />
         </section>
       </template>
     </van-pull-refresh>
 
-    <button class="meal-fab" type="button" aria-label="记录餐食" @click="showTypeSheet = true">
+    <button class="meal-fab" type="button" aria-label="记录餐食" @click="addMeal">
       <van-icon name="plus" />
     </button>
-    <van-action-sheet
-      v-model:show="showTypeSheet"
-      :actions="mealActions"
-      cancel-text="取消"
-      description="选择要记录的餐食"
-      @select="onSelectMealType"
-    />
   </div>
 </template>
 
@@ -104,12 +97,6 @@ const router = useRouter()
 const date = todayString()
 const loading = ref(true)
 const refreshing = ref(false)
-const showTypeSheet = ref(false)
-const mealActions = MEAL_TYPES.map((type) => ({
-  name: `${type.icon} ${type.label}`,
-  subname: type.hint,
-  value: type.value,
-}))
 const day = reactive({
   date,
   totalCalorie: 0,
@@ -136,11 +123,6 @@ function mealsOf(type) {
 }
 
 const visibleMealTypes = computed(() => MEAL_TYPES.filter((type) => mealsOf(type.value).length > 0))
-
-function onSelectMealType(action) {
-  showTypeSheet.value = false
-  addMeal(action.value)
-}
 
 function typeTotals(type) {
   const list = mealsOf(type)
@@ -178,12 +160,12 @@ function onRefresh() {
   load()
 }
 
-function addMeal(type) {
-  router.push({ name: 'meal-new', query: { type, date } })
+function addMeal() {
+  router.push({ name: 'meal-new', query: { date } })
 }
 
-function editMeal(meal, type) {
-  router.push({ name: 'meal-edit', params: { id: meal.id }, query: { type, date } })
+function editMeal(meal) {
+  router.push({ name: 'meal-edit', params: { id: meal.id }, query: { date } })
 }
 
 onMounted(load)

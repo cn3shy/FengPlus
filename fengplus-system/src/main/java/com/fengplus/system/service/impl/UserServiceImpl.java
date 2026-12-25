@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,6 +24,8 @@ import java.util.Objects;
 
 @Service
 public class UserServiceImpl implements UserService {
+
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Shanghai");
 
     private final UserMapper userMapper;
     private final UserDataMapper userDataMapper;
@@ -157,14 +160,13 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public Map<String, Object> recalculateStreak(Long userId) {
         User user = requireUser(userId);
-        LocalDate lastRecordDate = dashboardMapper.selectLastRecordDate(userId);
-        int current = user.getStreakDays() == null ? 0 : user.getStreakDays();
-        if (!LocalDate.now().equals(lastRecordDate)) {
-            current = 0;
-        } else {
-            current = dashboardMapper.selectStreakDays(userId);
-        }
-        boolean changed = current != current(user.getStreakDays())
+        LocalDate today = LocalDate.now(BUSINESS_ZONE);
+        LocalDate lastRecordDate = dashboardMapper.selectLastRecordDate(userId, today);
+        int previous = current(user.getStreakDays());
+        int current = today.equals(lastRecordDate)
+                ? dashboardMapper.selectStreakDays(userId, today)
+                : 0;
+        boolean changed = current != previous
                 || !Objects.equals(lastRecordDate, user.getLastRecordDate());
         if (changed) {
             user.setStreakDays(current);
@@ -174,8 +176,16 @@ public class UserServiceImpl implements UserService {
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("streakDays", current);
-        result.put("increased", current > current(user.getStreakDays()));
+        result.put("increased", current > previous);
         return result;
+    }
+
+    @Override
+    @Transactional
+    public void recalculateAllStreaks() {
+        for (Long userId : dashboardMapper.selectUserIds()) {
+            recalculateStreak(userId);
+        }
     }
 
     private static int current(Integer value) {

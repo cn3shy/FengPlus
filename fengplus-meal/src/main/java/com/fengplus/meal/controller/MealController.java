@@ -113,7 +113,6 @@ public class MealController {
     private static Map<String, Object> toDataMap(MealSaveRequest request) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("mealDate", request.mealDate());
-        data.put("mealType", request.mealType());
         data.put("mealTime", request.mealTime());
         data.put("remark", request.remark());
         List<Map<String, Object>> items = new ArrayList<>();
@@ -147,6 +146,8 @@ public class MealController {
         }
         return new MealSaveResponse(
                 longValue(data.get("id")),
+                stringValue(data.get("mealType")),
+                Boolean.TRUE.equals(data.get("isBackfill")),
                 intValue(data.get("totalCalorie")),
                 money(data.get("totalCost")),
                 intValue(data.get("pointsEarned")),
@@ -181,6 +182,7 @@ public class MealController {
                 stringValue(map.get("mealType")),
                 stringValue(map.get("mealDate")),
                 stringValue(map.get("mealTime")),
+                Boolean.TRUE.equals(map.get("isBackfill")),
                 intValue(map.get("totalCalorie")),
                 money(map.get("totalCost")),
                 stringValue(map.get("remark")),

@@ -264,14 +264,7 @@ public class TaskServiceImpl implements TaskService {
                 continue;
             }
             BigDecimal cost = decimalValue(row.get("totalCost"));
-            LocalDate recordedDate;
-            try {
-                recordedDate = row.get("recordedDate") == null
-                        ? null : LocalDate.parse(String.valueOf(row.get("recordedDate")));
-            } catch (Exception ignored) {
-                recordedDate = null;
-            }
-            boolean backfilled = recordedDate != null && recordedDate.isAfter(date);
+            boolean backfilled = toBoolean(row.get("backfilled"), false);
             facts.computeIfAbsent(date, key -> new DailyMealFacts())
                     .add(type, cost == null ? BigDecimal.ZERO : cost, backfilled);
         }
@@ -620,7 +613,7 @@ public class TaskServiceImpl implements TaskService {
             ruleConfig = serializeRuleConfig(normalizeDailyPlanConfig(data.get("ruleConfig")));
         }
         boolean allowBackfill = toBoolean(data.get("allowBackfill"),
-                task.getAllowBackfill() == null || task.getAllowBackfill());
+                task.getAllowBackfill() != null && task.getAllowBackfill());
         String status = trimToNull(data.get("status"));
         if (status == null) {
             status = "ACTIVE";
@@ -665,8 +658,7 @@ public class TaskServiceImpl implements TaskService {
         item.put("ruleConfig", parseRuleConfig(task.getRuleConfig()));
         item.put("settlementMode", task.getSettlementMode() == null
                 ? "ON_SUBMIT" : task.getSettlementMode());
-        item.put("allowBackfill", task.getAllowBackfill() == null
-                || task.getAllowBackfill());
+        item.put("allowBackfill", Boolean.TRUE.equals(task.getAllowBackfill()));
         item.put("targetValue", task.getTargetValue() == null ? 0 : task.getTargetValue());
         item.put("reward", task.getReward() == null ? 0 : task.getReward());
         item.put("repeatType", task.getRepeatType());

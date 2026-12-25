@@ -61,31 +61,18 @@
         </div>
       </div>
 
-      <div v-if="selectedDate <= today" class="quick-add-row">
-        <button
-          v-for="type in MEAL_TYPES"
-          :key="type.value"
-          type="button"
-          class="quick-add"
-          @click="addMeal(type.value)"
-        >
-          <span>{{ type.icon }}</span>{{ type.label }}
-          <van-icon name="plus" />
-        </button>
-      </div>
-
       <div v-if="loadingDay" class="day-loading">正在加载...</div>
       <template v-else>
         <MealCard
           v-for="meal in dayData.meals"
           :key="meal.id"
           :meal="meal"
-          @click="editMeal(meal)"
+          :clickable="false"
         />
         <div v-if="!dayData.meals.length && selectedDate <= today" class="card empty-block">
           <span class="empty-icon">📅</span>
           <strong>这一天还没有记录</strong>
-          <span>点击上方按钮补记一餐吧</span>
+          <span>历史记录仅支持查看，补录请从今日页 + 进入</span>
         </div>
       </template>
     </section>
@@ -94,13 +81,11 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { showToast } from 'vant'
 import MealCard from '@/components/MealCard.vue'
 import { fetchDayMeals, fetchMonthlyStats } from '@/api'
-import { MEAL_TYPES, formatDateCN, pad2, todayString, yuan } from '@/utils'
+import { formatDateCN, pad2, todayString, yuan } from '@/utils'
 
-const router = useRouter()
 const today = todayString()
 const weekNames = ['一', '二', '三', '四', '五', '六', '日']
 
@@ -194,18 +179,6 @@ function selectDate(cell) {
   if (!cell.date || cell.future) return
   selectedDate.value = cell.date
   loadDay(cell.date)
-}
-
-function addMeal(type) {
-  router.push({ name: 'meal-new', query: { type, date: selectedDate.value } })
-}
-
-function editMeal(meal) {
-  router.push({
-    name: 'meal-edit',
-    params: { id: meal.id },
-    query: { type: meal.mealType, date: selectedDate.value },
-  })
 }
 
 onMounted(async () => {
@@ -351,32 +324,6 @@ onMounted(async () => {
   margin: 3px 0 0;
   font-size: 12.5px;
   color: var(--muted);
-}
-
-.quick-add-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.quick-add {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 9px 2px;
-  border-radius: 13px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink-soft);
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.quick-add .van-icon {
-  color: var(--amber-deep);
-  font-size: 12px;
 }
 
 .day-loading {

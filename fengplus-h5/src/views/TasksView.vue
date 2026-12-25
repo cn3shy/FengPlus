@@ -19,7 +19,7 @@
         </div>
       </div>
       <div class="streak-foot">
-        <p class="streak-tip">每天记录一餐，连续天数会自动累计哦</p>
+        <p class="streak-tip">连续天数只计算正常记录，补录不会续上断签</p>
       </div>
     </section>
 

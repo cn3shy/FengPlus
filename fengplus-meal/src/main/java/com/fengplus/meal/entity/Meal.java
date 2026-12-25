@@ -1,6 +1,7 @@
 package com.fengplus.meal.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -29,6 +30,9 @@ public class Meal {
     private BigDecimal totalCost;
 
     private String remark;
+
+    @TableField("is_backfill")
+    private Boolean isBackfill;
 
     private LocalDateTime createdAt;
 

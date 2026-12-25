@@ -57,10 +57,12 @@ CREATE TABLE IF NOT EXISTS `fp_meal` (
     `total_calorie` INT NOT NULL DEFAULT 0 COMMENT '总热量（千卡）',
     `total_cost` DECIMAL(10,2) NOT NULL DEFAULT 0.00 COMMENT '总金额（元）',
     `remark` VARCHAR(255) NOT NULL DEFAULT '',
+    `is_backfill` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否补录：1 是，0 否',
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
-    KEY `idx_fp_meal_user_date` (`user_id`, `meal_date`)
+    KEY `idx_fp_meal_user_date` (`user_id`, `meal_date`),
+    KEY `idx_fp_meal_user_backfill_date` (`user_id`, `is_backfill`, `meal_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `fp_meal_item` (
@@ -91,7 +93,7 @@ CREATE TABLE IF NOT EXISTS `fp_task` (
     `rule_config` VARCHAR(2000) NOT NULL DEFAULT '' COMMENT '扩展规则 JSON，例如每日预算与剩余金额条件',
     `settlement_mode` VARCHAR(24) NOT NULL DEFAULT 'ON_SUBMIT' COMMENT 'ON_SUBMIT 提交制、DAILY_SETTLEMENT 每日结算制',
     `settlement_start_date` DATE NULL DEFAULT NULL COMMENT '每日结算规则生效日期',
-    `allow_backfill` TINYINT NOT NULL DEFAULT 1 COMMENT '补录记录是否计入任务：1 是，0 否',
+    `allow_backfill` TINYINT NOT NULL DEFAULT 0 COMMENT '补录记录是否计入任务：1 是，0 否',
     `target_value` INT NOT NULL DEFAULT 0 COMMENT '目标数值，例如 7 天',
     `reward` INT NOT NULL DEFAULT 0 COMMENT '奖励小蜜蜂数量',
     `repeat_type` VARCHAR(24) NOT NULL COMMENT 'DAILY_REPEAT、DAILY_ONCE、ONCE、REPEATABLE',

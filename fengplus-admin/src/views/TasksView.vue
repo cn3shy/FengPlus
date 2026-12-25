@@ -265,7 +265,7 @@ const form = reactive({
     remainingAmount: 10,
   },
   settlementMode: 'ON_SUBMIT',
-  allowBackfill: true,
+  allowBackfill: false,
   targetValue: 7,
   reward: 1,
   repeatType: 'DAILY_REPEAT',
@@ -374,7 +374,7 @@ function resetForm() {
   Object.assign(form.mealRules, defaultMealRules())
   Object.assign(form.ruleConfig, { dailyLimit: 40, remainingOperator: 'GTE', remainingAmount: 10 })
   form.settlementMode = 'ON_SUBMIT'
-  form.allowBackfill = true
+  form.allowBackfill = false
   form.targetValue = 7
   form.reward = 1
   form.repeatType = 'DAILY_REPEAT'

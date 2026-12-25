@@ -10,6 +10,7 @@ import com.fengplus.meal.mapper.MealItemMapper;
 import com.fengplus.meal.mapper.MealMapper;
 import com.fengplus.meal.service.AiEstimateService;
 import com.fengplus.meal.service.MealService;
+import com.fengplus.meal.service.support.MealTypeResolver;
 import com.fengplus.system.service.FileService;
 import com.fengplus.system.service.UserService;
 import com.fengplus.task.service.TaskService;
@@ -21,6 +22,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -31,12 +33,12 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.Objects;
 
 @Service
 public class MealServiceImpl implements MealService {
 
-    private static final Set<String> MEAL_TYPES = Set.of("BREAKFAST", "LUNCH", "DINNER", "SNACK");
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Shanghai");
     private static final Map<String, Integer> MEAL_ORDER = Map.of(
             "BREAKFAST", 0, "LUNCH", 1, "DINNER", 2, "SNACK", 3);
     private static final DateTimeFormatter DATE_TIME_FORMAT =
@@ -65,7 +67,7 @@ public class MealServiceImpl implements MealService {
 
     @Override
     public Map<String, Object> getDay(Long userId, LocalDate date) {
-        LocalDate targetDate = date == null ? LocalDate.now() : date;
+        LocalDate targetDate = date == null ? LocalDate.now(BUSINESS_ZONE) : date;
         List<Meal> meals = mealMapper.selectList(new QueryWrapper<Meal>()
                 .eq("user_id", userId)
                 .eq("meal_date", targetDate)
@@ -109,6 +111,7 @@ public class MealServiceImpl implements MealService {
             view.put("mealDate", meal.getMealDate() == null ? null : meal.getMealDate().toString());
             view.put("mealTime", meal.getMealTime() == null
                     ? null : meal.getMealTime().format(DATE_TIME_FORMAT));
+            view.put("isBackfill", Boolean.TRUE.equals(meal.getIsBackfill()));
             view.put("totalCalorie", mealCalorie);
             view.put("totalCost", mealCost);
             view.put("remark", meal.getRemark() == null ? "" : meal.getRemark());
@@ -147,14 +150,17 @@ public class MealServiceImpl implements MealService {
     @Override
     @Transactional
     public Map<String, Object> create(Long userId, Map<String, Object> data) {
-        MealInput input = parseInput(userId, data, null);
-        LocalDateTime now = LocalDateTime.now();
+        LocalDate today = LocalDate.now(BUSINESS_ZONE);
+        MealInput input = parseInput(userId, data, null, today);
+        LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
+        boolean backfill = input.mealDate().isBefore(today);
 
         Meal meal = new Meal();
         meal.setUserId(userId);
         meal.setMealDate(input.mealDate());
-        meal.setMealType(input.mealType());
+        meal.setMealType(MealTypeResolver.resolve(input.mealTime().toLocalTime()));
         meal.setMealTime(input.mealTime());
+        meal.setIsBackfill(backfill);
         meal.setTotalCalorie(input.totalCalorie());
         meal.setTotalCost(input.totalCost());
         meal.setRemark(input.remark());
@@ -163,7 +169,11 @@ public class MealServiceImpl implements MealService {
         mealMapper.insert(meal);
 
         saveChildren(meal.getId(), input);
-        return afterMealSaved(userId, meal.getId(), input, List.of(input.mealDate()));
+        Map<String, Object> result = afterMealSaved(
+                userId, meal.getId(), input, List.of(input.mealDate()));
+        result.put("mealType", meal.getMealType());
+        result.put("isBackfill", backfill);
+        return result;
     }
 
     @Override
@@ -178,11 +188,20 @@ public class MealServiceImpl implements MealService {
             data = new LinkedHashMap<>(data);
             data.put("mealDate", oldMealDate);
         }
-        MealInput input = parseInput(userId, data, oldMealDate);
+        LocalDate today = LocalDate.now(BUSINESS_ZONE);
+        MealInput input = parseInput(userId, data, oldMealDate, today);
+        boolean sameMealClock = meal.getMealTime() != null
+                && Objects.equals(meal.getMealTime().toLocalTime(), input.mealTime().toLocalTime());
+        String mealType = sameMealClock
+                ? meal.getMealType()
+                : MealTypeResolver.resolve(input.mealTime().toLocalTime());
+        boolean backfill = Boolean.TRUE.equals(meal.getIsBackfill())
+                || input.mealDate().isBefore(today);
 
         meal.setMealDate(input.mealDate());
-        meal.setMealType(input.mealType());
+        meal.setMealType(mealType);
         meal.setMealTime(input.mealTime());
+        meal.setIsBackfill(backfill);
         meal.setTotalCalorie(input.totalCalorie());
         meal.setTotalCost(input.totalCost());
         meal.setRemark(input.remark());
@@ -192,7 +211,11 @@ public class MealServiceImpl implements MealService {
         mealItemMapper.delete(new QueryWrapper<MealItem>().eq("meal_id", mealId));
         mealImageMapper.delete(new QueryWrapper<MealImage>().eq("meal_id", mealId));
         saveChildren(mealId, input);
-        return afterMealSaved(userId, mealId, input, List.of(oldMealDate, input.mealDate()));
+        Map<String, Object> result = afterMealSaved(
+                userId, mealId, input, List.of(oldMealDate, input.mealDate()));
+        result.put("mealType", mealType);
+        result.put("isBackfill", backfill);
+        return result;
     }
 
     @Override
@@ -282,7 +305,8 @@ public class MealServiceImpl implements MealService {
         return result;
     }
 
-    private MealInput parseInput(Long userId, Map<String, Object> data, LocalDate fallbackDate) {
+    private MealInput parseInput(Long userId, Map<String, Object> data, LocalDate fallbackDate,
+                                 LocalDate today) {
         LocalDate mealDate = parseDate(data.get("mealDate"));
         if (mealDate == null) {
             mealDate = fallbackDate;
@@ -290,12 +314,8 @@ public class MealServiceImpl implements MealService {
         if (mealDate == null) {
             throw BusinessException.badRequest("用餐日期不能为空");
         }
-        if (mealDate.isAfter(LocalDate.now())) {
+        if (mealDate.isAfter(today)) {
             throw BusinessException.badRequest("不能记录未来日期的用餐");
-        }
-        String mealType = data.get("mealType") == null ? null : String.valueOf(data.get("mealType")).trim();
-        if (mealType == null || !MEAL_TYPES.contains(mealType)) {
-            throw BusinessException.badRequest("用餐类型不正确");
         }
         String remark = data.get("remark") == null ? "" : String.valueOf(data.get("remark")).trim();
         if (remark.length() > 255) {
@@ -303,8 +323,8 @@ public class MealServiceImpl implements MealService {
         }
         LocalDateTime mealTime = parseDateTime(data.get("mealTime"));
         if (mealTime == null) {
-            mealTime = mealDate.equals(LocalDate.now())
-                    ? LocalDateTime.of(mealDate, LocalTime.now().withNano(0))
+            mealTime = mealDate.equals(today)
+                    ? LocalDateTime.of(mealDate, LocalTime.now(BUSINESS_ZONE).withNano(0))
                     : mealDate.atTime(12, 0);
         } else {
             mealTime = LocalDateTime.of(mealDate, mealTime.toLocalTime().withNano(0));
@@ -367,7 +387,7 @@ public class MealServiceImpl implements MealService {
         if (!imageIds.isEmpty()) {
             fileService.requireOwnedFiles(userId, imageIds);
         }
-        return new MealInput(mealDate, mealType, mealTime, remark, items,
+        return new MealInput(mealDate, mealTime, remark, items,
                 totalCalorie, totalCost.setScale(2, RoundingMode.HALF_UP), imageIds);
     }
 
@@ -449,8 +469,8 @@ public class MealServiceImpl implements MealService {
     private record ItemInput(String name, String portion, int calorie, BigDecimal price) {
     }
 
-    private record MealInput(LocalDate mealDate, String mealType, LocalDateTime mealTime,
-                             String remark, List<ItemInput> items, int totalCalorie,
+    private record MealInput(LocalDate mealDate, LocalDateTime mealTime, String remark,
+                             List<ItemInput> items, int totalCalorie,
                              BigDecimal totalCost, List<Long> imageIds) {
     }
 }

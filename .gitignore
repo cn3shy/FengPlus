@@ -36,4 +36,5 @@ Thumbs.db
 /deploy/
 /sql/*
 !/sql/20261217_shop_gacha.sql
+!/sql/20261225_meal_backfill.sql
 /migrations/

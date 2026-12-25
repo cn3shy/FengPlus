@@ -19,5 +19,7 @@ public interface UserService {
 
     Map<String, Object> recalculateStreak(Long userId);
 
+    void recalculateAllStreaks();
+
     Map<String, Object> getDashboard();
 }

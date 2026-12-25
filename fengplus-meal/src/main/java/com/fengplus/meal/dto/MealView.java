@@ -8,6 +8,7 @@ public record MealView(
         String mealType,
         String mealDate,
         String mealTime,
+        boolean isBackfill,
         int totalCalorie,
         BigDecimal totalCost,
         String remark,

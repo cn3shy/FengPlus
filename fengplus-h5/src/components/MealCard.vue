@@ -1,5 +1,5 @@
 <template>
-  <article class="meal-card card" @click="$emit('click', meal)">
+  <article class="meal-card card" :class="{ clickable }" @click="handleClick">
     <div class="meal-thumb" :class="`type-${meal.mealType.toLowerCase()}`">
       <img
         v-if="coverUrl && !imageFailed"
@@ -14,6 +14,7 @@
     <div class="meal-body">
       <div class="meal-head">
         <span class="meal-type">{{ mealLabel(meal.mealType) }}</span>
+        <span v-if="meal.isBackfill" class="backfill-tag">补录</span>
         <span class="meal-time">{{ formatTime(meal.mealTime) }}</span>
       </div>
       <p class="meal-items">{{ itemsText }}</p>
@@ -22,7 +23,7 @@
         <span class="cost">{{ yuan(meal.totalCost) }}</span>
       </div>
     </div>
-    <van-icon name="arrow" class="meal-arrow" />
+    <van-icon v-if="clickable" name="arrow" class="meal-arrow" />
   </article>
 </template>
 
@@ -32,9 +33,10 @@ import { MEAL_TYPE_MAP, formatTime, mealLabel, yuan } from '@/utils'
 
 const props = defineProps({
   meal: { type: Object, required: true },
+  clickable: { type: Boolean, default: true },
 })
 
-defineEmits(['click'])
+const emit = defineEmits(['click'])
 
 const imageFailed = ref(false)
 
@@ -47,6 +49,10 @@ const itemsText = computed(() => {
   const suffix = items.length > 3 ? ` 等 ${items.length} 道` : ''
   return names.join('、') + suffix
 })
+
+function handleClick() {
+  if (props.clickable) emit('click', props.meal)
+}
 </script>
 
 <style scoped>
@@ -56,6 +62,9 @@ const itemsText = computed(() => {
   gap: 12px;
   padding: 12px;
   border-radius: 18px;
+}
+
+.meal-card.clickable {
   cursor: pointer;
   transition: transform 0.15s ease;
 }
@@ -64,7 +73,7 @@ const itemsText = computed(() => {
   margin-top: 10px;
 }
 
-.meal-card:active {
+.meal-card.clickable:active {
   transform: scale(0.99);
 }
 
@@ -118,6 +127,15 @@ const itemsText = computed(() => {
 .meal-type {
   font-size: 14px;
   font-weight: 750;
+}
+
+.backfill-tag {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #f7eadf;
+  color: #9b6a42;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .meal-time {

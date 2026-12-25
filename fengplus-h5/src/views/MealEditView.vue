@@ -8,19 +8,18 @@
 
     <div class="page edit-content">
       <section class="card form-card meal-type-card">
-        <div class="type-grid">
-          <button
-            v-for="type in MEAL_TYPES"
-            :key="type.value"
-            type="button"
-            class="type-chip"
-            :class="{ active: form.mealType === type.value }"
-            @click="form.mealType = type.value"
-          >
-            <span class="chip-icon">{{ type.icon }}</span>
-            <span>{{ type.label }}</span>
-          </button>
+        <div class="auto-type-row">
+          <div>
+            <span class="auto-type-label">自动餐次</span>
+            <strong class="auto-type-value">
+              <span>{{ mealTypeMeta.icon }}</span>{{ mealTypeMeta.label }}
+            </strong>
+          </div>
+          <span class="auto-type-note">按用餐时间自动判定</span>
         </div>
+        <p v-if="willBackfill" class="backfill-hint">
+          这是补录记录，不计入连续记录或默认任务奖励。
+        </p>
         <div class="datetime-row">
           <label class="field-inline">
             <span>日期</span>
@@ -28,7 +27,7 @@
           </label>
           <label class="field-inline">
             <span>时间</span>
-            <input v-model="form.mealTime" type="time" />
+            <input v-model="form.mealTime" type="time" @change="syncMealType" />
           </label>
         </div>
       </section>
@@ -169,13 +168,12 @@ import {
   uploadImage,
 } from '@/api'
 import {
-  MEAL_TYPES,
   MEAL_TYPE_MAP,
-  defaultMealType,
   formatMoney,
   formatTime,
   mealLabel,
   pad2,
+  resolveMealType,
   todayString,
   yuan,
 } from '@/utils'
@@ -188,15 +186,21 @@ const fileInput = ref(null)
 const uploading = ref(false)
 const estimating = ref(false)
 const saving = ref(false)
+const originalMealType = ref('')
+const originalMealTime = ref('')
 
 const form = reactive({
   mealType: 'BREAKFAST',
   mealDate: today,
   mealTime: '',
+  isBackfill: false,
   remark: '',
   items: [],
   images: [],
 })
+
+const mealTypeMeta = computed(() => MEAL_TYPE_MAP[form.mealType] || MEAL_TYPE_MAP.DINNER)
+const willBackfill = computed(() => form.isBackfill || form.mealDate < today)
 
 const pageTitle = computed(() => {
   if (isEdit.value) return `编辑${mealLabel(form.mealType)}`
@@ -227,12 +231,10 @@ function initForm() {
   const queryDate = typeof route.query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(route.query.date)
     ? route.query.date
     : today
-  const queryType = typeof route.query.type === 'string' && MEAL_TYPE_MAP[route.query.type]
-    ? route.query.type
-    : defaultMealType(queryDate)
   form.mealDate = queryDate
-  form.mealType = queryType
   form.mealTime = queryDate === today ? nowTime() : '12:00'
+  form.mealType = resolveMealType(form.mealTime)
+  form.isBackfill = queryDate < today
   form.items = [emptyItem()]
   form.remark = ''
   form.images = []
@@ -255,8 +257,11 @@ async function loadExisting() {
       return
     }
     form.mealDate = meal.mealDate || date
-    form.mealType = meal.mealType || defaultMealType(date)
+    form.mealType = meal.mealType || resolveMealType(nowTime())
     form.mealTime = formatTime(meal.mealTime) || nowTime()
+    form.isBackfill = Boolean(meal.isBackfill)
+    originalMealType.value = form.mealType
+    originalMealTime.value = form.mealTime
     form.remark = meal.remark || ''
     form.items = (meal.items || []).map((item) => ({
       name: item.name || '',
@@ -277,6 +282,13 @@ async function loadExisting() {
 
 function onDateChange() {
   if (!form.mealDate) form.mealDate = today
+}
+
+function syncMealType() {
+  if (!form.mealTime) return
+  form.mealType = isEdit.value && form.mealTime === originalMealTime.value
+    ? originalMealType.value
+    : resolveMealType(form.mealTime)
 }
 
 function pickFiles() {
@@ -351,9 +363,9 @@ async function runEstimate() {
 }
 
 function validateForm() {
-  if (!MEAL_TYPE_MAP[form.mealType]) return '请选择用餐类型'
   if (!form.mealDate) return '请选择用餐日期'
   if (form.mealDate > today) return '不能记录未来日期的用餐'
+  if (!form.mealTime) return '请选择用餐时间'
   if (!form.items.length) return '请至少添加一道菜品'
   for (let i = 0; i < form.items.length; i += 1) {
     const item = form.items[i]
@@ -389,7 +401,6 @@ async function save() {
   const normalizedTime = time.length === 5 ? `${time}:00` : time
   const payload = {
     mealDate: form.mealDate,
-    mealType: form.mealType,
     mealTime: `${form.mealDate}T${normalizedTime}`,
     remark: form.remark ? form.remark.trim() : '',
     items: form.items.map((item) => ({
@@ -497,36 +508,42 @@ onMounted(async () => {
   font-size: 12px;
 }
 
-.type-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-
-.type-chip {
+.auto-type-row {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 10px 4px;
-  border-radius: 15px;
-  border: 1.5px solid var(--line);
-  background: #fffdf9;
-  font-size: 12.5px;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.auto-type-label {
+  display: block;
+  color: var(--muted);
+  font-size: 11.5px;
   font-weight: 650;
-  color: var(--ink-soft);
-  transition: all 0.15s ease;
 }
 
-.type-chip .chip-icon {
-  font-size: 20px;
-}
-
-.type-chip.active {
-  border-color: var(--amber);
-  background: var(--surface-warm);
+.auto-type-value {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  font-size: 19px;
   color: var(--amber-dark);
-  box-shadow: 0 6px 14px rgba(217, 130, 43, 0.16);
+}
+
+.auto-type-note {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.backfill-hint {
+  margin: 12px 0 0;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #f8eee5;
+  color: #8b5c38;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .datetime-row {

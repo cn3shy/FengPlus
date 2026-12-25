@@ -5,7 +5,9 @@
     <select id="selectLastRecordDate" resultType="java.time.LocalDate">
         SELECT MAX(meal_date)
         FROM fp_meal
-        WHERE user_id = #{userId} AND meal_date &lt;= CURDATE()
+        WHERE user_id = #{userId}
+          AND is_backfill = 0
+          AND meal_date &lt;= #{today}
     </select>
 
     <select id="selectStreakDays" resultType="int">
@@ -16,7 +18,9 @@
             FROM (
                 SELECT DISTINCT meal_date
                 FROM fp_meal
-                WHERE user_id = #{userId} AND meal_date &lt;= CURDATE()
+                WHERE user_id = #{userId}
+                  AND is_backfill = 0
+                  AND meal_date &lt;= #{today}
             ) d
         ) g
         WHERE grp = (
@@ -24,11 +28,19 @@
             FROM (
                 SELECT DISTINCT meal_date
                 FROM fp_meal
-                WHERE user_id = #{userId} AND meal_date &lt;= CURDATE()
+                WHERE user_id = #{userId}
+                  AND is_backfill = 0
+                  AND meal_date &lt;= #{today}
             ) d2
             ORDER BY meal_date DESC
             LIMIT 1
         )
+    </select>
+
+    <select id="selectUserIds" resultType="long">
+        SELECT id
+        FROM fp_user
+        ORDER BY id
     </select>
 
     <select id="selectDashboard" resultType="java.util.LinkedHashMap">

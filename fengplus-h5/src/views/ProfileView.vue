@@ -59,7 +59,7 @@
 
     <section class="profile-section">
       <div class="section-title-row">
-        <h2 class="section-title">记录历史</h2>
+        <h2 class="section-title">记录历史（仅查看）</h2>
       </div>
       <HistoryPanel />
     </section>

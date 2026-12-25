@@ -7,7 +7,7 @@
             DATE_FORMAT(meal_date, '%Y-%m-%d') AS mealDate,
             meal_type AS mealType,
             total_cost AS totalCost,
-            DATE_FORMAT(created_at, '%Y-%m-%d') AS recordedDate
+            is_backfill AS backfilled
         FROM fp_meal
         WHERE user_id = #{userId}
         ORDER BY meal_date, id

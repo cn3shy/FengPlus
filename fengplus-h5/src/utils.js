@@ -58,14 +58,19 @@ export function yuan(value) {
   return `¥${formatMoney(value)}`
 }
 
-export function defaultMealType(dateStr) {
-  const now = new Date()
-  if (dateStr && dateStr !== todayString()) return 'LUNCH'
-  const hour = now.getHours()
-  if (hour < 10) return 'BREAKFAST'
-  if (hour < 15) return 'LUNCH'
-  if (hour < 21) return 'DINNER'
-  return 'SNACK'
+export function resolveMealType(timeValue) {
+  let minutes
+  if (timeValue instanceof Date) {
+    minutes = timeValue.getHours() * 60 + timeValue.getMinutes()
+  } else {
+    const parts = String(timeValue || '').split(':').map(Number)
+    minutes = parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])
+      ? parts[0] * 60 + parts[1]
+      : new Date().getHours() * 60 + new Date().getMinutes()
+  }
+  if (minutes >= 5 * 60 && minutes < 11 * 60) return 'BREAKFAST'
+  if (minutes >= 11 * 60 && minutes < 17 * 60) return 'LUNCH'
+  return 'DINNER'
 }
 
 export function showToastMessage(message) {

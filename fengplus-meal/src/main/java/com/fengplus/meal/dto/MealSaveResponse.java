@@ -5,6 +5,8 @@ import java.util.List;
 
 public record MealSaveResponse(
         Long id,
+        String mealType,
+        boolean isBackfill,
         int totalCalorie,
         BigDecimal totalCost,
         int pointsEarned,
