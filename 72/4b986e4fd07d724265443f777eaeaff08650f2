@@ -1,0 +1,67 @@
+fengplus-meal/src/main/java/com/fengplus/meal/service/support/MealTypeResolver.java
+  s_6d02e3ba4b0e68::t_6d1371804ff78e 1-23
+fengplus-system/src/main/java/com/fengplus/system/config/StreakRecalculationRunner.java
+  s_6d02e3ba4b0e68::t_612ccad1a9fd13 1-21
+fengplus-meal/src/main/java/com/fengplus/meal/dto/MealView.java
+  s_6d02e3ba4b0e68::t_02a8092c33d591 11
+fengplus-task/src/main/java/com/fengplus/task/service/impl/TaskServiceImpl.java
+  s_6d02e3ba4b0e68::t_8fce90b60f4acd 267,616,661
+fengplus-task/src/main/resources/mapper/task/TaskFactMapper.xml
+  s_6d02e3ba4b0e68::t_8fce90b60f4acd 10
+fengplus-system/src/main/resources/mapper/system/DashboardMapper.xml
+  s_6d02e3ba4b0e68::t_136cd5c03fc4b5 8-10,21-23,31-33,40-45
+fengplus-h5/src/views/MealEditView.vue
+  s_6d02e3ba4b0e68::t_bb49010d5e9cef 511-522,525,528-531,534-536,539-546
+  s_6d02e3ba4b0e68::t_d0916a9e66dc87 11-18,20-22,30,176,189-190,196,202-204,236-237,260,262-264,287-293,368
+fengplus-h5/src/views/TasksView.vue
+  s_6d02e3ba4b0e68::t_1688256146cc63 22
+fengplus-admin/src/views/TasksView.vue
+  s_6d02e3ba4b0e68::t_1688256146cc63 268,377
+fengplus-h5/src/components/HistoryPanel.vue
+  s_6d02e3ba4b0e68::t_2ebe8ad6d33bd9 70,75,87
+fengplus-h5/src/components/MealCard.vue
+  s_6d02e3ba4b0e68::t_3846a8a93a7390 2,17,26,36,39,52-55,65-67,76,132-140
+fengplus-h5/src/views/ProfileView.vue
+  s_6d02e3ba4b0e68::t_6fa439994a3a85 62
+.gitignore
+  s_6d02e3ba4b0e68::t_fb0bcc4e9d1a09 39
+fengplus-system/src/main/java/com/fengplus/system/mapper/DashboardMapper.java
+  s_6d02e3ba4b0e68::t_53ced76c4129dc 7,15-16,18-21
+fengplus-h5/src/views/HomeView.vue
+  s_6d02e3ba4b0e68::t_6fa439994a3a85 75,167-168
+  s_6d02e3ba4b0e68::t_d19407495eb999 55,81,163-164
+fengplus-meal/src/main/java/com/fengplus/meal/dto/MealSaveResponse.java
+  s_6d02e3ba4b0e68::t_02a8092c33d591 8-9
+fengplus-system/src/main/java/com/fengplus/system/service/impl/UserServiceImpl.java
+  s_6d02e3ba4b0e68::t_612ccad1a9fd13 18,28-29,163-169,179,183-190
+fengplus-meal/src/main/java/com/fengplus/meal/controller/MealController.java
+  s_6d02e3ba4b0e68::t_96628bf3957ee5 149-150,185
+fengplus-h5/src/utils.js
+  s_6d02e3ba4b0e68::t_e9c0b11172bbd4 61-73
+init.sql
+  s_6d02e3ba4b0e68::t_1d8fbbe3195327 60,64-65,96
+fengplus-meal/src/main/java/com/fengplus/meal/service/impl/MealServiceImpl.java
+  s_6d02e3ba4b0e68::t_6d1371804ff78e 13,25,36,41,70,114,153-156,161,163,172-176,191-199,202,204,214-218,308-309,317,326-327,390,472-473
+sql/20261225_meal_backfill.sql
+  s_6d02e3ba4b0e68::t_1d8fbbe3195327 1-14
+fengplus-system/src/main/java/com/fengplus/system/service/UserService.java
+  s_6d02e3ba4b0e68::t_612ccad1a9fd13 22-23
+fengplus-meal/src/main/java/com/fengplus/meal/entity/Meal.java
+  s_6d02e3ba4b0e68::t_02a8092c33d591 4,34-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "724b986e4fd07d724265443f777eaeaff08650f2",
+  "prompts": {},
+  "sessions": {
+    "s_6d02e3ba4b0e68": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2aad3-502d-7f40-b677-1dcb94d4349c",
+        "model": "deepseek-pansofthk/deepseek-flash"
+      },
+      "human_author": "ShyOvO <cn3shy@qq.com>"
+    }
+  }
+}
